@@ -107,6 +107,39 @@ de las cuatro van a perder dinero.
 - Texto con la desviación, el % y las 3 peores partidas, y el enlace a la obra.
 - Qué hacer, bajo el título: «Pregúntale a IncoBot por qué va mal la obra».
 
+### Resultado (2026-11-29)
+
+Módulo nuevo `incoespacio_assistant_construction_deviation`, añadido a la lista
+de `docs/asistente-produccion.md`. Es aparte de `incoespacio_assistant_construction`
+porque necesita los márgenes (`incoespacio_construction_margins_forecast`), y
+los demás avisos de obra no.
+
+- **Tipo «Obras que se desvían»:** se avisa al jefe de obra (el responsable del
+  proyecto) y a los roles que se elijan. Umbrales en el propio tipo: desvío
+  mínimo en % y en €, avance mínimo y «avisar si va a perder dinero». Solo se
+  ven en ese tipo de aviso.
+- **En la demo** avisa de las 4 obras de la calibración y el colector tarda
+  0,22 s con 26 obras. Por ejemplo:
+
+  > Vivienda Mayor · se desvía −532,13 € (−15 %) · va a perder 1.775,55 € al
+  > acabar · peores: Lijado y barnizado de puerta de paso −1.450,00 € sin
+  > avance, Pavimento porcelánico imitación madera −729,94 €
+
+- **Sin Facturación** (red de seguridad, también hecha aquí): «Vivienda Mayor ·
+  se está desviando en Lijado y barnizado de puerta de paso, Pavimento
+  porcelánico imitación madera. Habla con administración.»
+- **Datos recién leídos:** el colector vuelve a leer los costes de las obras
+  en vez de usar lo que había en memoria. En la misma transacción, el coste de
+  una partida podía seguir siendo el de antes de guardar una factura, y el
+  aviso no se tachaba.
+- **Por revisar en producción:** los importes salen con el formato del idioma
+  con que corre el cron. En la demo solo hay inglés («1,775.55 €»), y los demás
+  avisos salen igual. Con el español instalado debería salir «1.775,55 €».
+- 5 tests: obra que se desvía, con sus peores partidas; obra sana, sin aviso;
+  pérdida prevista aunque el desvío sea poco, y que se apaga con su casilla;
+  sin Facturación, sin cifras; y se tacha en la siguiente vuelta al corregir la
+  factura.
+
 ### Sprint 3 — Quién lo recibe y con qué cifras
 
 - Solo con cifras a quien tenga Facturación (comprobado en el servidor, como el
