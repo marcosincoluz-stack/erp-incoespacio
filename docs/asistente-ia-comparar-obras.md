@@ -151,6 +151,43 @@ clasifica Gemini, y si hace falta crea una familia nueva.
   devuelve algo raro (se rechaza); una corrección a mano que manda; y que se
   recalcula al editar las palabras clave.
 
+### Resultado (2026-11-29)
+
+Módulo nuevo `incoespacio_assistant_ai_construction_family`, añadido a la lista
+de `docs/asistente-produccion.md`, con 14 familias de partida.
+
+- **En la demo:** se clasifican las 226 partidas de las 26 obras en 5 s.
+  - 25 nombres de capítulo distintos por palabra clave.
+  - 7 por Gemini. Por ejemplo, «ACTUACIONES PREVIAS» y «ADECUACION PREVIA» van
+    a Demoliciones, e «INSTALACIONES DE HOSTELERIA» crea la familia nueva
+    **Hostelería**, marcada por revisar.
+  - Los mixtos («CARPINTERIA Y PINTURA», «PARTICIONES Y TECHOS»), partida a
+    partida por su descripción.
+  - Ninguna partida queda sin familia.
+- **Ajustes tras verlo con datos:**
+  - Gemini decía «varias» para hostelería en vez de crear la familia: ahora
+    «varias» es solo para mezclas de especialidades que ya existen.
+  - Las partidas sin capítulo ya no se le preguntan: van por su descripción.
+  - Palabras clave: «partición» para albañilería y «mampara» para carpintería.
+    Se quita «laminado» de pavimentos, porque una mampara de vidrio laminado
+    caía ahí.
+- **Revisar:** IncoBot → Configuración → Familias de capítulo (filtro
+  «Nuevas, por revisar» y botón «Juntar con otra»), Capítulos clasificados y
+  Partidas sin familia. Solo administradores.
+- **Coste de Gemini:** una llamada por nombre de capítulo nuevo, unos 0,0003 €
+  cada una. No cuenta en la lista de preguntas, pero respeta el interruptor,
+  la IA activada y el gasto máximo del mes.
+- **Batería de comparar: 5/8 en las dos pasadas** (antes 3/8 y 2/8). Ya salen:
+  cuántas obras tienen climatización (antes decía «ninguna»), en qué obras se
+  desvía más la albañilería y si la climatización va peor en viviendas o en
+  locales. Siguen fallando las de precios de proveedor (sprint 4) y «qué
+  especialidad se desvía en casi todas las obras», que necesita agrupar por
+  familia y obra a la vez (sprint 3).
+- 8 tests nuevos: nombres distintos en la misma familia, capítulo mixto,
+  Gemini simulado (elige una existente, crea una nueva, respuesta rara
+  rechazada, IA apagada), corrección a mano, juntar familias y consulta por
+  familia entre obras.
+
 ## Sprint 3 — Comparar obras
 
 - **`obras`**, campos nuevos: objetivo, desviación, margen en %, desviación en
