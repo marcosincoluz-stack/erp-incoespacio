@@ -110,6 +110,15 @@ OBRAS = [
     ("Vivienda Fuente", {"font": 0.95, "pint": 0.95, "mix": 0.95}),
 ]
 CERTS = [(0.4, date(2026, 10, 20)), (0.75, date(2026, 11, 20))]
+# Dirección de cada obra (su «Dirección de entrega»): la zona para IncoBot.
+CITIES = {
+    "Local Calle Sol": ("Valencia", "V"), "Local Calle Luna": ("Valencia", "V"),
+    "Local Avenida Puerto": ("Valencia", "V"), "Local Mercado Central": ("Alicante", "A"),
+    "Local Plaza Mayor": ("Alicante", "A"), "Local Ronda Norte": ("Alicante", "A"),
+    "Vivienda Rosales": ("Castellón de la Plana", "CS"), "Vivienda Olivo": ("Castellón de la Plana", "CS"),
+    "Vivienda Pinar": ("Castellón de la Plana", "CS"), "Vivienda Ribera": ("Valencia", "V"),
+    "Vivienda Alameda": ("Valencia", "V"), "Vivienda Fuente": ("Valencia", "V"),
+}
 
 
 def partner(name, **extra):
@@ -180,6 +189,12 @@ def load(number, name, factors, client, jefes, product):
     order.write({"client_order_ref": "%s%02d" % (PREFIX, number), "planned_percent": 20})
     order.action_confirm()
     order.project_id.write({"name": name, "user_id": jefes[number % len(jefes)].id})
+    city, state = CITIES[name]
+    order.partner_shipping_id = env["res.partner"].create({
+        "name": "Obra " + name, "type": "delivery", "parent_id": client.id, "city": city,
+        "state_id": env["res.country.state"].search(
+            [("country_id.code", "=", "ES"), ("code", "=", state)], limit=1).id,
+    })
     for share, when in CERTS:
         order.action_create_certification()
         cert = order.certification_ids.sorted("number")[-1]

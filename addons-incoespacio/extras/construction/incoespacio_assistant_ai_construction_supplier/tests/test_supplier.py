@@ -197,3 +197,37 @@ class TestSupplier(TransactionCase):
             sumar=["objetivo"],
         )
         self.assertIn("error", reply)
+
+    def test_zone_is_the_city_of_the_delivery_address(self):
+        order, (tabique, _techo) = self._obra()
+        # Sin dirección propia: la del cliente, y se dice.
+        self.client.city = "Valencia"
+        self.assertEqual(
+            (order.assistant_city, order.assistant_city_source), ("Valencia", "cliente")
+        )
+        castellon = self.env["res.country.state"].search(
+            [("country_id.code", "=", "ES"), ("code", "=", "CS")], limit=1
+        )
+        site = self.env["res.partner"].create(
+            {
+                "name": "Obra Burriana",
+                "type": "delivery",
+                "parent_id": self.client.id,
+                "city": "Burriana",
+                "state_id": castellon.id,
+            }
+        )
+        order.partner_shipping_id = site
+        self.assertEqual(
+            (order.assistant_city, order.assistant_city_source), ("Burriana", "obra")
+        )
+        self.assertEqual(order.assistant_province, castellon.name)
+        # Los proveedores por ciudad: el gasto lleva la ciudad de su obra.
+        self._bill(order, self.good, tabique, 300)
+        reply = self._ask(
+            self.boss,
+            filtros=[{"campo": "ciudad", "operador": "=", "valor": "burriana"}],
+            agrupar="proveedor",
+            sumar=["importe"],
+        )["result"]
+        self.assertEqual([g["proveedor"] for g in reply["grupos"]], ["Proveedor Bueno"])

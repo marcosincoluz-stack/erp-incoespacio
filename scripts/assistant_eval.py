@@ -107,6 +107,9 @@ PROVEEDORES = [
     (elena, "¿Con qué proveedor de pavimento nos va mejor?", [T("Pavimentos Sur")]),
     (elena, "¿En qué partida vamos mejor en todas las obras y qué proveedor la hizo?", [T(best_vendor)]),
     (elena, "Dime el mejor proveedor de cada especialidad", [T("Clima Levante"), NO("no lo puedo")]),
+    # Por zona (sprint 6): la ciudad de la dirección de la obra.
+    (elena, "¿Quién es el mejor proveedor de climatización en Valencia?", [T("Clima Levante")]),
+    (elena, "¿En qué ciudad se nos desvía más la climatización?", [T("Castellón")]),
     # De varios pasos: que lo haga, no que lo ofrezca, y sin mezclar conceptos.
     (elena, "Quiero ver los proveedores buenos: ¿en qué especialidad vamos mejor y quién es su mejor proveedor?", [NO("te interesa"), NO("quieres que"), NO("margen/desviaci"), NO("no lo puedo")]),
 ]

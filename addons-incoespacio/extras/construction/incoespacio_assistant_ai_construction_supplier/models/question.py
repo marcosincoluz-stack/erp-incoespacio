@@ -31,6 +31,14 @@ RANKING_HELP = (
 )
 
 
+CITY = ("assistant_city", "Ciudad de la obra (su dirección de entrega): la zona.")
+PROVINCE = ("assistant_province", "Provincia de la obra.")
+CITY_HELP = (
+    " Zona = ciudad de la obra (ciudad), o provincia para algo más amplio: filtra"
+    " o agrupa por ellas, igual que por familia."
+)
+
+
 class AssistantAIQuestion(models.Model):
     _inherit = "assistant.ai.question"
 
@@ -71,4 +79,24 @@ class AssistantAIQuestion(models.Model):
                 partidas="construction_line_id",
             )
             catalog["gastos"] = entry
+        # Zona geográfica (sprint 6) en todo lo que va por obra.
+        for que in ("obras", "partidas", "gastos", "compras_partidas"):
+            if que not in catalog:
+                continue
+            entry = dict(catalog[que])
+            entry["help"] += CITY_HELP
+            fields_ = dict(entry["fields"], ciudad=CITY, provincia=PROVINCE)
+            if entry.get("requires"):  # una ciudad también acota lo que se recorre
+                entry["requires"] = list(entry["requires"]) + ["ciudad", "provincia"]
+            if que == "obras":
+                fields_["ciudad_de"] = (
+                    "assistant_city_source",
+                    "De dónde sale la ciudad: si es la del cliente, dilo (no es"
+                    " seguro que la obra esté ahí).",
+                )
+                entry["default"] = list(entry.get("default") or entry["fields"]) + [
+                    "ciudad"
+                ]
+            entry["fields"] = fields_
+            catalog[que] = entry
         return catalog

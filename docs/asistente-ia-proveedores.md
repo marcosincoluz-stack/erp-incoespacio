@@ -261,6 +261,34 @@ Hoy las obras no tienen dirección ni zona. Opciones:
 
 Propuesta: la 1, con la ciudad de la obra opcional. Se decide al llegar aquí.
 
+### Decisión y resultado (2026-11-29)
+
+**Decisión:** la zona sale de la dirección. En el ERP no hay ningún campo «zona»
+(solo la zona horaria), y la dirección de la obra ya existe en Odoo: es la
+**Dirección de entrega** del presupuesto.
+
+- **Cada obra** (`sale.order`) guarda su **ciudad** y su **provincia**: las de
+  su dirección de entrega si es propia, distinta de la del cliente y con
+  ciudad. Si no, las del cliente, y `ciudad_de` dice «Dirección del cliente»
+  para que la IA lo avise. Se recalculan al cambiar las direcciones.
+- **En el catálogo:** `ciudad` y `provincia` en obras, partidas, gastos y
+  compras por partida (en estas tres vale también como filtro para poder
+  consultar), y `ciudad_de` en obras. La ciudad sale en la lista de obras por
+  defecto.
+- **Lista para administradores:** IncoBot → Configuración → Obras sin dirección
+  de obra (las que no tienen dirección propia), con la explicación de cómo
+  ponerla. En la demo salen las 14 obras antiguas.
+- **Cómo se rellena:** en el presupuesto, «Dirección de entrega» → una dirección
+  del cliente con la ciudad y la provincia de la obra. Si no se ve el campo,
+  hay que activar *Ventas → Configuración → Ajustes → Direcciones de cliente*.
+- **Datos de prueba:** las 12 obras `CMP` tienen dirección de obra: locales en
+  Valencia y Alicante, viviendas en Castellón y Valencia.
+- **Batería de proveedores: 9/9 en las dos pasadas**, con 2 preguntas nuevas
+  por zona: «el mejor proveedor de climatización en Valencia» (Clima Levante) y
+  «en qué ciudad se nos desvía más la climatización» (Castellón).
+- 1 test nuevo (la ciudad sale de la dirección de entrega o del cliente, y los
+  proveedores se filtran por ciudad); pasan los 32.
+
 ### Sprint 7 — Cerrar
 
 - Batería completa (las de siempre, comparar, desviación y proveedores), dos
