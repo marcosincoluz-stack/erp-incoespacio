@@ -1,0 +1,216 @@
+# IncoBot: comparar entre obras
+
+Plan 2 de 3 de las mejoras tras subir IncoBot a main (el 1, rendimiento, está
+hecho: `docs/asistente-ia-rendimiento.md`; el 3 es el aviso de desviación). Se
+hace en la rama `feat-incobot-comparar`.
+
+## Qué queremos poder preguntar
+
+- «¿En qué obras nos desviamos más en albañilería?»
+- «¿La climatización suele salirnos cara?», «¿qué capítulos se nos desvían
+  siempre?»
+- «¿Qué proveedor nos sale más caro en pavimento?», «¿a cuánto pagamos el
+  m² de alicatado en cada obra?»
+- «¿Esta obra va mejor o peor que las parecidas?»
+- «¿Qué margen sacamos de media en las reformas de local?»
+
+Son preguntas para decidir: a quién comprar, qué partidas presupuestar más
+caras y en qué obras fijarse antes.
+
+## El problema real no es técnico
+
+Cada obra trae su propio BC3, con sus códigos y sus nombres. En las 14 obras de
+la demo ya se ve:
+
+- «CLIMATIZACION», «CLIMA Y EXTRACCION» y «CLIMATIZACION DE SALA» son lo mismo.
+- «SUELOS» y «PAVIMENTOS» son lo mismo.
+- «CARPINTERIA Y PINTURA» mezcla dos especialidades.
+- Los códigos no sirven para comparar: el capítulo 02 de una obra es albañilería
+  y en otra es demoliciones.
+
+Hoy la IA solo puede comparar filtrando por un texto («contiene alban»): se le
+escapan los nombres distintos y mezcla lo que no toca. Y para comparar precios
+de proveedor hace falta el mismo material y la misma unidad: 30 €/m² y 30 €/ud
+no se comparan.
+
+## Lo que ya hay
+
+- `partidas` se puede filtrar por código o descripción en todas las obras, y
+  el capítulo ya está guardado en la base de datos (plan 1).
+- `gastos` tiene proveedor, partida, cantidad y precio de cada línea de
+  factura.
+- `obras` tiene presupuesto, certificado, coste y margen, pero no el margen en
+  %, la desviación ni el avance.
+- Agrupar y sumar, también datos calculados, recorriendo hasta 3.000 partidas
+  en 1,2 s.
+
+## Seguridad
+
+No cambia: todo pasa por el catálogo, en solo lectura y con los permisos de
+quien pregunta. Los costes, márgenes, desviaciones y precios de proveedor solo
+los ve quien tiene Facturación, también agregados (una media de precios de
+proveedor es un precio de proveedor). Cada campo nuevo lleva su test de «sin
+permiso».
+
+## Sprint 1 — Datos de prueba y preguntas
+
+- **Datos:** un script de obras para comparar (ver resultado), con
+  unas 12 obras pequeñas que repitan especialidades con
+  nombres distintos (los de arriba) y con diferencias preparadas a propósito:
+  - albañilería que se desvía en 3 obras de las 4 que la tienen;
+  - un proveedor de pavimento un 25 % más caro que otro por m²;
+  - climatización bien en locales y mal en viviendas;
+  - una obra «parecida» a otra que va claramente peor.
+- **Batería:** 8 preguntas de comparar en `scripts/assistant_eval.py`, con la
+  respuesta esperada calculada en el propio script, como las de «¿por qué?».
+- **Punto de partida:** pasar la batería con lo que hay hoy y apuntar qué
+  contesta mal y por qué.
+
+### Resultado (2026-11-29)
+
+- **Datos:** `scripts/assistant_demo_compare.py` (prefijo `CMP-`; se borran con
+  `CMP_BORRAR=1`), en un script propio en vez de un modo del de volumen, porque
+  aquí importan los nombres y los escenarios, no el tamaño. Son 12 obras
+  (6 locales y 6 viviendas) con los escenarios de arriba, más un capítulo de
+  hostelería que no es de ninguna familia y uno mixto de carpintería y
+  pintura. Se comprueba al cargar: Luna y Sol tienen el mismo certificado
+  (9.027 €), pero Luna se desvía −1.884 € y Sol +507 €.
+- **Batería:** 8 preguntas de comparar en `scripts/assistant_eval.py`
+  (`EVAL_SOLO=comparar` para pasar solo esas).
+- **Punto de partida: 3/8 y 2/8** en dos pasadas. Solo salen bien las que no
+  necesitan familias: Luna frente a Sol y el margen total de los locales.
+
+| Pregunta | Qué pasa hoy |
+|---|---|
+| Obras que más se desvían en albañilería | No encuentra la albañilería de todas las obras; mira otras |
+| Climatización: ¿peor en viviendas o en locales? | «No lo puedo consultar» o se queda sin consultas |
+| Proveedor de pavimento más caro por m² | Una vez bien, tras 7 consultas; otra se queda sin consultas |
+| Precio medio del m² por proveedor | «No lo puedo consultar» |
+| Especialidad que se desvía casi siempre | «No lo puedo consultar» |
+| ¿Cuántas obras tienen climatización? | «Ninguna» (son 12) |
+
+**Por qué falla:** los errores que recibe la IA son casi siempre «para consultar
+partidas filtra por obra, presupuesto, código o descripción» (y lo mismo en
+gastos). No hay forma de pedir «todas las partidas de climatización»: el
+filtro por familia que añade el sprint 2 es justo lo que falta. Además, le
+cuesta gastar 7 u 8 consultas en una pregunta de comparar, a unos 0,01–0,02 €
+cada una, cuando debería bastar con una agrupada.
+
+## Sprint 2 — Familias de capítulo
+
+La pieza clave: una lista cerrada de **familias** (demoliciones, albañilería,
+pavimentos, alicatados, carpintería, pintura, fontanería, electricidad,
+climatización, falsos techos, cubiertas, estructura, seguridad y salud,
+varios…), cada una con sus **palabras clave**.
+
+La lista de partida no tiene por qué estar completa: lo que no encaje lo
+clasifica Gemini, y si hace falta crea una familia nueva.
+
+- **Modelos nuevos:**
+  - `assistant.chapter.family`: nombre, palabras clave, orden y origen
+    (de partida, creada por la IA o creada a mano), más la marca «nueva, por
+    revisar».
+  - `assistant.chapter.mapping`: cada nombre de capítulo distinto que ha
+    salido, con su familia y de dónde viene (palabra clave, IA o corregido a
+    mano).
+- **Cómo se elige la familia de un capítulo, en este orden:**
+  1. **Ya clasificado:** si ese nombre de capítulo ya salió antes, la misma
+     familia. Lo que corrige un administrador manda siempre.
+  2. **Palabras clave:** gratis, siempre da lo mismo y cubre la mayoría.
+  3. **Gemini:** si no encaja en ninguna, se le pasa solo el nombre del
+     capítulo, unas descripciones de sus partidas (sin precios, clientes ni
+     importes) y la lista de familias. Responde una familia que ya existe, o
+     una nueva. **Las nuevas se usan ya**, marcadas «nueva, por revisar».
+     Se pregunta una vez por cada nombre de capítulo distinto: unos 0,001 €
+     por BC3 importado.
+- **Cuándo:** al importar un BC3 o crear capítulos, un cron clasifica en
+  segundo plano los nombres que aún no tienen familia. Así la importación no
+  espera a Gemini. Si Gemini falla o está apagado, el capítulo se queda «sin
+  familia» y se reintenta en la siguiente vuelta.
+- **Seguridad:** es una llamada aparte y acotada, no las herramientas de
+  IncoBot. Gemini solo devuelve un nombre de familia, y el código lo comprueba:
+  tiene que ser una familia que exista, o un nombre nuevo corto (hasta 40
+  caracteres, solo letras, espacios y guiones). Lo único que se escribe es la
+  familia: nunca facturas, obras ni importes.
+- Cada partida guarda su **familia** (guardada, para filtrar y agrupar en la
+  base de datos): la de su capítulo o, si no la tiene, la de su subcapítulo.
+  Un capítulo con dos especialidades («CARPINTERIA Y PINTURA») toma la familia
+  de cada partida por su descripción, con las mismas palabras clave.
+- Entra en el catálogo de `partidas` como `familia`, para filtrar y agrupar.
+- **Dónde se revisa (IncoBot → Configuración, solo administradores):**
+  - **Familias de capítulo:** la lista, con su número de partidas y el filtro
+    «Nuevas, por revisar». Se pueden renombrar, juntar dos en una (las
+    partidas de una pasan a la otra), editar sus palabras clave y quitar la
+    marca de «por revisar».
+  - **Capítulos clasificados:** cada nombre de capítulo con su familia y de
+    dónde viene (palabra clave, IA o a mano). Se corrige cambiando la familia,
+    y la corrección se queda para siempre.
+  - **Partidas sin familia:** lo que aún no se ha podido clasificar.
+- Tests: nombres distintos que acaban en la misma familia; un capítulo mixto;
+  Gemini (simulado) que elige una familia existente, que crea una nueva y que
+  devuelve algo raro (se rechaza); una corrección a mano que manda; y que se
+  recalcula al editar las palabras clave.
+
+## Sprint 3 — Comparar obras
+
+- **`obras`**, campos nuevos: objetivo, desviación, margen en %, desviación en
+  % sobre lo ejecutado y avance. Los de coste, con Facturación.
+- **Partidas por familia y obra:** agrupar `partidas` por `obra` filtrando por
+  `familia` y sumando desviación y objetivo ejecutado. Como recorre partidas de
+  muchas obras, se sube el «scan» de `partidas` al agrupar si la medida lo
+  permite: con el plan 1, unas 6.000 partidas caben en unos 2,5 s.
+- **Porcentajes calculados aquí, no por la IA:** al agrupar, si se suman
+  desviación y objetivo ejecutado, cada grupo trae además la desviación en %.
+  Así no tiene que dividir ella y no se equivoca.
+- **Ayuda de comparar** en el catálogo: comparar en %, no en euros (una obra
+  grande siempre tiene más euros); decir con cuántas obras compara («en 3 de 4
+  obras»); con menos de 3 obras, avisar de que es poco para sacar una regla.
+
+## Sprint 4 — Precios de proveedor
+
+- **`gastos`**, campos nuevos: unidad, código y familia de la partida.
+- **Precio medio al agrupar:** si se suman importe y cantidad, cada grupo trae
+  el precio medio ponderado (importe ÷ cantidad), calculado aquí.
+- **Ayuda:** comparar precios solo con la misma familia y la misma unidad, y
+  decir de cuántas facturas sale cada precio.
+- Lo mismo en `compras_partidas`, para comparar lo pedido además de lo
+  facturado.
+
+## Sprint 5 — Cerrar
+
+- Batería completa: las 26 de siempre y las 8 nuevas de comparar. Dos pasadas,
+  porque Gemini varía entre pasadas (lo vimos en el plan 1).
+- Medir con los datos de volumen del plan 1, ninguna llamada por encima de 2 s.
+- CI completa, lint y tope de líneas. Borrar los datos de prueba.
+- Actualizar la wiki o los documentos de IncoBot con ejemplos de preguntas de
+  comparar.
+
+## Decisiones (2026-11-29)
+
+1. **La lista de familias:** la de arriba es solo para empezar. Lo que no
+   encaje lo clasifica Gemini, que puede crear familias nuevas.
+2. **Las familias nuevas de Gemini se usan ya**, marcadas «nueva, por
+   revisar», sin esperar a que nadie las apruebe.
+3. **Revisar y corregir:** solo administradores, en IncoBot → Configuración.
+
+## Riesgos
+
+- **Familias mal puestas:** si una partida cae en la familia equivocada, las
+  comparaciones engañan. Por eso existen las listas de «nuevas, por revisar»,
+  de capítulos clasificados y de «sin familia», las correcciones a mano mandan
+  siempre, y la IA dice con cuántas obras compara.
+- **Gemini crea demasiadas familias** (una por cada nombre raro): en la
+  pregunta se le pide que prefiera una existente, y un administrador puede
+  juntar dos en una con un botón.
+- **Pocos datos:** al principio habrá pocas obras con costes imputados. La IA
+  tiene que decir que es poco para sacar conclusiones, no inventar tendencias.
+- **Tope de líneas:** los cambios de agrupar van en
+  `incoespacio_assistant_ai_catalog_calc` (158 líneas), porque
+  `incoespacio_assistant_ai_catalog` está casi en el tope. Las familias van en
+  un módulo propio.
+
+## Fuera de este plan
+
+- Comparar con precios de mercado o bases de precios externas.
+- Agrupar obras por tipo (local, vivienda, oficina) de forma automática: de
+  momento la IA filtra por el nombre de la obra o del cliente.
