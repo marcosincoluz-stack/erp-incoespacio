@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_assistant_alert_type_form_deviation" model="ir.ui.view">
+        <field name="name">assistant.alert.type.form.deviation</field>
+        <field name="model">assistant.alert.type</field>
+        <field name="inherit_id" ref="incoespacio_assistant.view_assistant_alert_type_form" />
+        <field name="arch" type="xml">
+            <field name="threshold_days" position="after">
+                <field name="deviation_percent" invisible="code != 'obra_deviation'" />
+                <field name="deviation_amount" invisible="code != 'obra_deviation'" />
+                <field name="deviation_min_progress" invisible="code != 'obra_deviation'" />
+                <field name="deviation_forecast_loss" invisible="code != 'obra_deviation'" />
+            </field>
+        </field>
+    </record>
+</odoo>

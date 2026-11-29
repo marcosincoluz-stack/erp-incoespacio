@@ -91,6 +91,9 @@ COMPARE = [
     (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [T("luna"), NO("luna va mejor"), NO("sol va peor"), NO("no lo puedo")]),
     (elena, "¿Cuánto margen llevamos en total en las obras de local?", [N(round(sum(locales.mapped("amount_job_margin")), 2))]),
     (elena, "¿Cuántas obras tienen climatización?", [N(len(clima_obras))]),
+    # Aviso de obra que se desvía (docs/asistente-avisos-desviacion.md): las dos
+    # que más se desvían en % de las obras de prueba.
+    (elena, "¿Qué obras se están desviando más?", [T("Local Calle Luna"), T("Vivienda Olivo")]),
 ]
 if os.environ.get("EVAL_SOLO") == "comparar":
     CASES = COMPARE
