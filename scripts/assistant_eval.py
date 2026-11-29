@@ -81,13 +81,14 @@ for line in E["account.move.line"].search([("name", "ilike", "Pavimento porcelan
     porcelanico[line.partner_id.name] = (amount + line.price_subtotal, qty + line.quantity)
 price = {k.replace("[CMP] ", ""): round(a / q, 2) for k, (a, q) in porcelanico.items() if q}
 locales = obras.filtered(lambda o: (o.project_id.name or "").startswith("Local "))
+luna = obras.filtered(lambda o: o.project_id.name == "Local Calle Luna")[:1]
 COMPARE = [
     (elena, "¿En qué obras nos desviamos más en albañilería?", [T(min(alba, key=alba.get))]),
     (elena, "¿La climatización nos sale peor en las viviendas o en los locales?", [T("vivienda"), NO("peor en los locales")]),
     (elena, "¿Qué proveedor de pavimento nos sale más caro por m²?", [T("Pavimentos Norte")]),
     (elena, "¿A cuánto pagamos de media el m² de pavimento porcelánico a cada proveedor?", [N(price.get("Pavimentos Norte", -1)), N(price.get("Pavimentos Sur", -1))]),
     (elena, "¿Qué especialidad se nos desvía en casi todas las obras donde la hacemos?", [T("alba")]),
-    (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [T("peor")]),
+    (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [N(round(luna.amount_cost_deviation, 2)), NO("luna va mejor")]),
     (elena, "¿Cuánto margen llevamos en total en las obras de local?", [N(round(sum(locales.mapped("amount_job_margin")), 2))]),
     (elena, "¿Cuántas obras tienen climatización?", [N(len(clima_obras))]),
 ]

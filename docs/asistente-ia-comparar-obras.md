@@ -237,6 +237,36 @@ de `docs/asistente-produccion.md`, con 14 familias de partida.
 - Lo mismo en `compras_partidas`, para comparar lo pedido además de lo
   facturado.
 
+### Resultado (2026-11-29)
+
+- **`gastos` y `compras_partidas`, campos nuevos:** unidad, código (en gastos)
+  y familia. `cantidad` pasa a llamarse `unidades`, porque chocaba con el
+  «cantidad» de cada grupo (el número de líneas) y al agrupar se mezclaban los
+  dos.
+- **La unidad es la de la partida (la del BC3)**, no la de la línea de factura.
+  Al probarlo se vio que la de la factura es la del producto genérico
+  («Unidades»): filtrar por m² no encontraba nada, y sin filtro se mezclaban
+  el pavimento (m²) y el rodapié (m).
+- **Precio medio calculado por el código:** al agrupar sumando importe, el
+  código suma también las unidades y cada grupo trae `precio_medio` = importe
+  ÷ unidades (con los mismos `ratios` del sprint 3). Solo con Facturación.
+- **Pautas:** comparar solo la misma unidad y la misma partida, concepto o
+  familia, y decir de cuántas líneas sale cada precio. En las de familia:
+  «casi siempre» se mide en proporción (obras con sobrecoste ÷ obras con esa
+  familia), no en número de obras.
+- **Respuesta típica:** «Pavimentos Norte, 42,00 €/m² (3 líneas), frente a
+  Pavimentos Sur, 33,60 €/m² (4 líneas)», en 1 o 2 consultas.
+- **Batería de comparar:** 7/8, 8/8, 7/8, 5/8, 7/8 y 6/8 en las pasadas de este
+  sprint. Cada pregunta sale bien en la mayoría, pero siempre falla alguna, y
+  no siempre la misma: es la variación de Gemini que ya vimos en el plan 1.
+  Una de las «fallidas» estaba bien contestada («Sol va mejor que Luna»),
+  porque la batería exigía la palabra «peor». Ahora comprueba la cifra.
+- **Tope de líneas:** el módulo de obras de IncoBot pasó de 500. Los campos de
+  obras comparables del sprint 3 (avance, desviación, % de margen y de
+  desviación) se pasan al módulo de familias, que es el de comparar.
+- 2 tests nuevos (precio medio por proveedor y familia, obras en % solo con
+  Facturación); pasan los 85 de IncoBot IA.
+
 ## Sprint 5 — Cerrar
 
 - Batería completa: las 26 de siempre y las 8 nuevas de comparar. Dos pasadas,

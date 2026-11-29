@@ -417,7 +417,7 @@ class TestAIConstruction(TransactionCase):
         compras = self._run(
             buyer, "consultar", que="compras_partidas", filtros=partida
         )["result"]
-        self.assertEqual(compras["filas"][0]["cantidad"], 4)
+        self.assertEqual(compras["filas"][0]["unidades"], 4)
         self.assertEqual(compras["filas"][0]["importe"], 100)
         certs = self._run(
             buyer, "consultar", que="certificaciones_partidas", filtros=partida
@@ -489,7 +489,7 @@ class TestAIConstruction(TransactionCase):
 
     def test_compare_in_percent_by_two_fields(self):
         # docs/asistente-ia-comparar-obras.md, sprint 3: el % lo calcula el código.
-        order, _partidas = self._obra_con_capitulos()
+        self._obra_con_capitulos()
         accountant = self._accountant()
         obra = [{"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}]
         reply = self._run(
@@ -507,20 +507,3 @@ class TestAIConstruction(TransactionCase):
         self.assertAlmostEqual(a["objetivo_ejecutado"], 600)
         self.assertEqual(a["desviacion_pct"], -25.0)
         self.assertIsNone(rows[("Capítulo B", "Nave Capítulos")]["desviacion_pct"])
-        obras = self._run(
-            accountant,
-            "consultar",
-            que="obras",
-            filtros=obra,
-            campos=["obra", "desviacion_pct", "margen_pct", "avance"],
-        )["result"]["filas"]
-        self.assertEqual(round(obras[0]["desviacion_pct"], 1), -25.0)
-        # Sin Facturación, ni el % de desviación.
-        hidden = self._run(
-            self.pedro,
-            "consultar",
-            que="obras",
-            filtros=obra,
-            campos=["desviacion_pct"],
-        )["result"]["filas"]
-        self.assertEqual(hidden[0]["desviacion_pct"], "sin permiso")

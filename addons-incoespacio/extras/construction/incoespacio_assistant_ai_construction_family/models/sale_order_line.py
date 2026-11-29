@@ -178,3 +178,19 @@ class SaleOrderLine(models.Model):
         except ValueError:
             answer = {}
         return answer if isinstance(answer, dict) else {}
+
+
+class AccountMoveLine(models.Model):
+    _inherit = "account.move.line"
+
+    assistant_family_id = fields.Many2one(
+        related="construction_line_id.assistant_family_id", string="Familia"
+    )
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = "purchase.order.line"
+
+    assistant_family_id = fields.Many2one(
+        related="construction_line_id.assistant_family_id", string="Familia"
+    )

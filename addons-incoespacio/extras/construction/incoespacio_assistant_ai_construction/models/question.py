@@ -50,22 +50,6 @@ CATALOG = {
         ),
         "comprometido": ("amount_job_po", "Pedidos de compra de la obra."),
         "certificaciones": ("certification_count", "Cuántas certificaciones tiene."),
-        # Para comparar obras (docs/asistente-ia-comparar-obras.md, sprint 3):
-        # en %, porque una obra grande siempre tiene más euros.
-        "avance": ("progress_percent", "% certificado sobre el presupuesto."),
-        "objetivo": ("amount_planned", "Coste objetivo de toda la obra."),
-        "objetivo_ejecutado": ("amount_planned_done", "Coste objetivo de lo hecho."),
-        "desviacion": (
-            "amount_cost_deviation",
-            "Objetivo ejecutado − coste (negativo = sobrecoste).",
-            FULL_COST,
-        ),
-        "desviacion_pct": (
-            "assistant_deviation_percent",
-            "Desviación en % del objetivo ejecutado: compara obras de distinto tamaño.",
-            FULL_COST,
-        ),
-        "margen_pct": ("margin_percent_real", "% de margen real.", FULL_COST),
     },
 }
 
@@ -212,7 +196,11 @@ GASTOS = {
         "Gastos de las obras: cada línea de factura de proveedor publicada, con su "
         "partida (vacía si aún no se ha imputado). De aquí sale el coste de cada "
         "partida: sirve para ver quién facturó, cuándo, a qué precio y qué está sin "
-        "imputar. Las rectificativas (tipo in_refund) restan."
+        "imputar. Las rectificativas (tipo in_refund) restan. Para comparar precios "
+        "de proveedor, agrupa por proveedor sumando importe: cada grupo trae "
+        "precio_medio (importe ÷ unidades, lo calcula el código). Compara solo la "
+        "misma unidad (m2 con m2) y la misma partida, concepto o familia, y di de "
+        "cuántas líneas sale cada precio."
     ),
     "domain": [
         ("parent_state", "=", "posted"),
@@ -224,6 +212,7 @@ GASTOS = {
     "labels": ["name"],
     "requires": ["obra", "partida", "factura", "proveedor"],
     "scan": 5000,
+    "ratios": {"precio_medio": ("importe", "unidades", 1)},
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "partida": ("construction_line_id", "Partida imputada (vacía = sin imputar)."),
@@ -233,7 +222,9 @@ GASTOS = {
         "tipo": ("move_type", "in_invoice = factura; in_refund = rectificativa."),
         "fecha": ("date", "Fecha contable."),
         "concepto": ("name", "Concepto de la línea."),
-        "cantidad": ("quantity", "Cantidad facturada."),
+        "unidades": ("quantity", "Cantidad facturada."),
+        "unidad": ("assistant_line_uom", "Unidad de la partida (m2, ud…), la del BC3."),
+        "codigo": ("assistant_line_code", "Código BC3 de la partida imputada."),
         "precio": ("price_unit", "Precio unitario del proveedor.", FULL_COST),
         "importe": ("price_subtotal", "Importe sin IVA.", FULL_COST),
     },
@@ -253,6 +244,7 @@ COMPRAS_PARTIDAS = {
     "labels": ["name"],
     "requires": ["obra", "partida", "pedido", "proveedor"],
     "scan": 5000,
+    "ratios": {"precio_medio": ("importe", "unidades", 1)},
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "partida": ("construction_line_id", "Partida a la que va."),
@@ -260,7 +252,8 @@ COMPRAS_PARTIDAS = {
         "proveedor": ("partner_id", "El proveedor."),
         "fecha": ("date_order", "Fecha del pedido."),
         "concepto": ("name", "Concepto."),
-        "cantidad": ("product_qty", "Cantidad pedida."),
+        "unidades": ("product_qty", "Cantidad pedida."),
+        "unidad": ("assistant_line_uom", "Unidad de la partida (m2, ud…), la del BC3."),
         "recibido": ("qty_received", "Cantidad recibida."),
         "facturado": ("qty_invoiced", "Cantidad ya facturada."),
         "precio": ("price_unit", "Precio unitario pedido.", FULL_COST),
@@ -318,21 +311,6 @@ JOB_SPEC = {
 }
 
 
-class SaleOrder(models.Model):
-    _inherit = "sale.order"
-
-    assistant_deviation_percent = fields.Float(
-        string="Desviación (%)", compute="_compute_assistant_deviation_percent"
-    )
-
-    def _compute_assistant_deviation_percent(self):
-        for order in self:
-            done = order.amount_planned_done
-            order.assistant_deviation_percent = (
-                order.amount_cost_deviation / done * 100.0 if done else 0.0
-            )
-
-
 class SaleOrderLine(models.Model):
     _inherit = "sale.order.line"
 
@@ -382,10 +360,16 @@ class AccountMoveLine(models.Model):
     assistant_project_id = fields.Many2one(
         "project.project", related="move_id.project_id", string="Obra"
     )
+    assistant_line_code = fields.Char(related="construction_line_id.bc3_code")
+    # La unidad de la partida (la del BC3): la de la línea de factura suele ser
+    # la del producto genérico («Unidades») y no sirve para comparar precios.
+    assistant_line_uom = fields.Many2one(related="construction_line_id.product_uom")
 
 
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
+
+    assistant_line_uom = fields.Many2one(related="construction_line_id.product_uom")
 
     assistant_project_id = fields.Many2one(
         "project.project", related="order_id.project_id", string="Obra"

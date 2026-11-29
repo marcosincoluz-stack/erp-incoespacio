@@ -201,3 +201,70 @@ class TestFamily(TransactionCase):
             (g["familia"], g["obra"]): g["cantidad"] for g in reply["result"]["grupos"]
         }
         self.assertEqual(pairs[("Climatización", "Vivienda Q")], 2)
+
+    def test_supplier_average_price_by_family(self):
+        order = self._obra("Local V", [("SUELOS", ["Porcelanico 60x60"])])
+        self._classify()
+        line = order.order_line.filtered(lambda l: not l.display_type)
+        m2 = self.env.ref("uom.product_uom_unit")
+        for vendor, qty, price in (
+            ("Pavimentos Norte", 10, 42.0),
+            ("Pavimentos Sur", 20, 33.6),
+        ):
+            bill = self.env["account.move"].create(
+                {
+                    "move_type": "in_invoice",
+                    "partner_id": self.env["res.partner"].create({"name": vendor}).id,
+                    "invoice_date": "2026-11-20",
+                    "project_id": order.project_id.id,
+                    "invoice_line_ids": [
+                        (
+                            0,
+                            0,
+                            {
+                                "product_id": self.product.id,
+                                "name": "Porcelanico",
+                                "quantity": qty,
+                                "price_unit": price,
+                                "product_uom_id": m2.id,
+                                "tax_ids": [(6, 0, [])],
+                                "construction_line_id": line.id,
+                            },
+                        )
+                    ],
+                }
+            )
+            bill.action_post()
+        boss = self.env.ref("base.user_admin")
+        question = self.env["assistant.ai.question"].create(
+            {"user_id": boss.id, "text": "x"}
+        )
+        reply = question._run_tool(
+            question._tools(),
+            "consultar",
+            {
+                "que": "gastos",
+                "filtros": [
+                    {"campo": "familia", "operador": "contiene", "valor": "paviment"}
+                ],
+                "agrupar": "proveedor",
+                "sumar": ["importe"],
+            },
+        )
+        prices = {
+            g["proveedor"]: (g["unidades"], g["precio_medio"])
+            for g in reply["result"]["grupos"]
+        }
+        # El precio medio lo calcula el código: importe ÷ unidades.
+        self.assertEqual(
+            prices, {"Pavimentos Norte": (10, 42.0), "Pavimentos Sur": (20, 33.6)}
+        )
+
+    def test_obras_compare_in_percent_only_with_billing(self):
+        order = self._obra("Local R", [("SUELOS", ["Gres"])])
+        fields_ = self.env["assistant.ai.question"]._catalog()["obras"]["fields"]
+        for label in ("desviacion", "desviacion_pct", "margen_pct"):
+            self.assertEqual(fields_[label][2], "account.group_account_invoice", label)
+        self.assertIn("avance", fields_)
+        # Sin nada ejecutado no hay % de desviación (no divide entre cero).
+        self.assertEqual(order.assistant_deviation_percent, 0.0)

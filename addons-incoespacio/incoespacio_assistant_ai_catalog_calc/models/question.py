@@ -62,7 +62,7 @@ class AssistantAIQuestion(models.Model):
                 values = row.get(num), row.get(den)
                 if all(isinstance(v, (int, float)) for v in values):
                     row[name] = (
-                        round(values[0] / values[1] * factor, 1) if values[1] else None
+                        round(values[0] / values[1] * factor, 2) if values[1] else None
                     )
         return result
 
