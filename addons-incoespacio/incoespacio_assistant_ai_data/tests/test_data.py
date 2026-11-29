@@ -178,3 +178,31 @@ class TestAIData(TransactionCase):
         self.assertIn("A &amp; B<br/>", html)
         self.assertEqual(html.count("<a "), 1)
         self.assertIn(">fin</a></p>", html)
+
+    def _partner_rows(self, count):
+        question = self.env["assistant.ai.question"].create(
+            {"user_id": self.users[0].id, "text": "x"}
+        )
+        env = self.env(user=self.users[0].id, su=False)
+        names = ["name", "country_id", "type", "is_company", "child_ids"]
+        domain = [("id", "in", self.partners[:count].ids)]
+        self.env.invalidate_all()
+        before = self.env.cr.sql_log_count
+        rows = question._rows(env, "res.partner", domain, names, "id", count, count)
+        return rows["filas"], self.env.cr.sql_log_count - before, question, env, names
+
+    def test_rows_are_read_at_once_with_the_same_values(self):
+        spain = self.env.ref("base.es")
+        self.partners = self.env["res.partner"].create(
+            [{"name": "Lote %02d" % i, "country_id": spain.id} for i in range(20)]
+        )
+        few, few_queries, *_rest = self._partner_rows(2)
+        rows, queries, question, env, names = self._partner_rows(20)
+        # Las mismas consultas para 2 que para 20: no se lee celda a celda.
+        self.assertLessEqual(queries, few_queries + 2)
+        self.assertEqual(rows[:2], few)
+        for row in rows:
+            record = env["res.partner"].browse(row["id"])
+            for name in names:
+                self.assertEqual(row[name], question._cell(record, name, env), name)
+        self.assertEqual(rows[0]["country_id"], spain.name)

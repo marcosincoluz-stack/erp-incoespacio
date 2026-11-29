@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 
 MAX_JOBS = 5
@@ -124,7 +124,8 @@ PARTIDAS = {
         "margen. Filtra siempre por obra (o por código o descripción para comparar "
         "entre obras). Para «por capítulo», agrupa por capitulo; para un capítulo "
         "concreto, filtra por código (p. ej. «02.»). Desviación = "
-        "objetivo ejecutado − coste (negativo = sobrecoste). Adelantado = gastado "
+        "objetivo ejecutado − coste (negativo = sobrecoste); «va peor» o «va mejor» "
+        "se mide por la desviación o el margen, no por el coste. Adelantado = gastado "
         "en partidas aún sin certificar (no entra en la desviación). Si objetivo = 0 "
         "la obra no tiene coste objetivo: no hay desviación (sale 0) y hay que "
         "decirlo; el margen real sí vale. Para explicar por qué va bien o mal una "
@@ -309,10 +310,19 @@ class SaleOrderLine(models.Model):
     assistant_subchapter = fields.Text(
         related="bc3_section_id.name", string="Subcapítulo"
     )
+    # Guardado: así se filtra y se agrupa por capítulo en la base de datos, sin
+    # recorrer las partidas (docs/asistente-ia-rendimiento.md, sprint 3).
     assistant_chapter = fields.Char(
-        compute="_compute_assistant_chapter", string="Capítulo"
+        compute="_compute_assistant_chapter", string="Capítulo", store=True
     )
 
+    @api.depends(
+        "order_id.order_line.display_type",
+        "order_id.order_line.bc3_level",
+        "order_id.order_line.sequence",
+        "order_id.order_line.name",
+        "bc3_section_id.name",
+    )
     def _compute_assistant_chapter(self):
         # El capítulo de primer nivel: la última sección del nivel más alto
         # (el menor bc3_level de la obra) antes de la partida.
@@ -353,8 +363,12 @@ class ConstructionCertificationLine(models.Model):
     assistant_project_id = fields.Many2one(
         "project.project", related="certification_id.project_id", string="Obra"
     )
-    assistant_cert_date = fields.Date(related="certification_id.date")
-    assistant_cert_state = fields.Selection(related="certification_id.state")
+    # Guardados: «certificado por mes» de una obra grande (18.000 líneas) se
+    # agrupa en la base de datos en vez de recorrerlas.
+    assistant_cert_date = fields.Date(related="certification_id.date", store=True)
+    assistant_cert_state = fields.Selection(
+        related="certification_id.state", store=True
+    )
 
 
 class AssistantAIQuestion(models.Model):

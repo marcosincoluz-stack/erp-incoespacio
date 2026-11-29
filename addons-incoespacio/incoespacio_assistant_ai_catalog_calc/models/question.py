@@ -45,6 +45,15 @@ class AssistantAIQuestion(models.Model):
             return field.name, ("texto", op), wanted
         return super()._later(Model, known, item)
 
+    def _condition(self, env, Model, known, item):
+        # Texto con «=»: sin distinguir mayúsculas, como al recorrer (aquí por el
+        # tope de líneas de incoespacio_assistant_ai_catalog).
+        name, op, value = super()._condition(env, Model, known, item)
+        if op == "=" and _kind(Model._fields[name]) == "texto":
+            escaped = str(value).replace("%", r"\%").replace("_", r"\_")
+            return (name, "=ilike", escaped)
+        return (name, op, value)
+
     def _holds(self, value, op, wanted):
         if isinstance(op, tuple):
             text = str(value or "").strip().lower()
