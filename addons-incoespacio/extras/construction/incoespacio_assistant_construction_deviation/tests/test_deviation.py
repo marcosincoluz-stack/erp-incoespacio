@@ -169,3 +169,24 @@ class TestDeviation(TransactionCase):
         bill.action_post()
         self.assertFalse(self._alerts(order))
         self.assertEqual(alert.state, "resolved")
+
+    def test_struck_as_soon_as_the_bill_is_fixed(self):
+        # Sin esperar a la revisión diaria: al guardar la factura, antes del commit.
+        order = self._obra("Obra Al Momento", [900, 400, 200])
+        alert = self._alerts(order)
+        line = self.env["account.move.line"].search(
+            [("construction_line_id.order_id", "=", order.id), ("price_unit", "=", 900)]
+        )
+        bill = line.move_id
+        bill.button_draft()
+        line.price_unit = 400
+        bill.action_post()
+        self.env.flush_all()
+        self.env.cr.precommit.run()  # lo que hace el commit
+        self.assertEqual(alert.state, "resolved")
+        # Si empeora otra vez, la revisión diaria lo vuelve a sacar.
+        bill.button_draft()
+        line.price_unit = 1500
+        bill.action_post()
+        self.assertEqual(self._alerts(order), alert)
+        self.assertIn(alert.state, ("new", "open"))  # ya avisado en el chat: abierto

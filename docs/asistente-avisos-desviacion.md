@@ -156,6 +156,24 @@ los demás avisos de obra no.
 - Tests: el aviso sale, se tacha al corregir la imputación y vuelve si
   empeora.
 
+### Resultado (2026-11-29)
+
+- **Sprint 3** quedó hecho dentro del 2: cifras solo con Facturación, y sin
+  importes para quien no la tiene.
+- **Ganchos** en el módulo del aviso (`models/hooks.py`): al guardar o borrar
+  una factura de proveedor o una de sus líneas, al cambiar su partida (la de
+  antes y la de después) y al crear, cambiar o confirmar un pedido de compra,
+  se vuelve a mirar el aviso de sus obras. Las obras salen de la partida de cada
+  línea y de la obra del documento. Lo de certificar ya estaba.
+- **Al momento:** se comprueba justo antes de guardar (`_recheck_later`, el
+  mismo mecanismo que los demás avisos). Si la obra ya no se desvía, se tacha
+  en el chat con el nombre de quien guardó. Solo cuesta algo si esa obra tiene
+  el aviso abierto.
+- **Que vuelva a salir** si empeora lo hace la revisión diaria. Al guardar solo
+  se tacha: así, un cambio a medias no llena el chat de avisos.
+- 1 test nuevo: se tacha al corregir la factura, sin esperar a la revisión, y
+  vuelve si empeora. Pasan los 24 tests de avisos de facturas y de obra.
+
 ### Sprint 5 — Cerrar
 
 - Pregunta nueva en la batería: «¿Qué obras se están desviando?» (con
