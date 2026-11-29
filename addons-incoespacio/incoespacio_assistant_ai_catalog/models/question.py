@@ -137,13 +137,13 @@ class AssistantAIQuestion(models.Model):
                         "description": "true: de mayor a menor («el que más», «los "
                         "más caros»). false: de menor a mayor («el que menos», «el "
                         "primero»). Si no lo pones: fechas de la más reciente a la más "
-                        "antigua y números de menor a mayor.",
+                        "antigua y números de mayor a menor.",
                     },
                     "limite": {"type": "integer"},
                     "agrupar": {
                         "type": "string",
-                        "description": "Un campo para agrupar (fechas: «campo:mes» o "
-                        "«campo:año»). Devuelve grupos con cuántos hay y las sumas.",
+                        "description": "Uno o dos campos («familia,obra»; fechas: "
+                        "«campo:mes» o «campo:año»). Grupos con cuántos y sus sumas.",
                     },
                     "sumar": {
                         "type": "array",
@@ -220,8 +220,8 @@ class AssistantAIQuestion(models.Model):
         sort = Model._fields[known[orden][0]] if orden else None
         if sort and descendente is None:
             # Sin decirlo: fechas de la más reciente a la más antigua (como las
-            # listas de Odoo); lo demás, de menor a mayor.
-            descendente = _kind(sort) == "fecha"
+            # listas de Odoo) y números de mayor a menor («la más cara»).
+            descendente = _kind(sort) in ("fecha", "numero")
         if sort and not _in_db(sort) and _kind(sort) not in ("numero", "fecha"):
             raise CatalogError("No se puede ordenar por %s." % orden)
         limit = self._limit(limite)

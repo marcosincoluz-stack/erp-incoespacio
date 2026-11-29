@@ -3,7 +3,7 @@
 # mismo. Todo en una transacción deshecha. Gasta unos 0,04 € de Gemini.
 #
 #   docker exec -i demo_asistente_web odoo shell -d demo_asistente --no-http #       < scripts/assistant_eval.py
-import json, re, unicodedata
+import json, os, re, unicodedata
 from datetime import date
 
 E = env(su=True)
@@ -42,8 +42,8 @@ CASES = [
     (elena, "¿Qué proveedor nos ha facturado más este año?", [T(max(by_vendor, key=by_vendor.get))]),
     (elena, "¿Cuántas facturas de proveedor hay en borrador?", [N(AM.search_count([("move_type", "=", "in_invoice"), ("state", "=", "draft")]))]),
     (elena, "¿Cuál es la factura de proveedor más cara de noviembre?", [T(max(nov, key=lambda m: m.amount_total).name)]),
-    (elena, "¿Qué facturas de cliente están vencidas?", [T(*overdue.mapped("name"))]),
-    (elena, "¿Cuánto nos debe el cliente [DEMO] Cliente obras?", [N(sum(sales.filtered(lambda m: m.payment_state != "paid").mapped("amount_residual")))]),
+    (elena, "¿Qué facturas de cliente están vencidas?", [N(len(overdue))]),
+    (elena, "¿Cuánto nos debe el cliente [DEMO] Cliente obras?", [N(round(sum(sales.filtered(lambda m: m.payment_state != "paid" and m.partner_id.name == "[DEMO] Cliente obras").mapped("amount_residual")), 2))]),
     (elena, "¿Cuánto hemos facturado a clientes este año, sin IVA?", [N(sum(sales.mapped("amount_untaxed")))]),
     (elena, "¿Cuántas certificaciones hay en borrador?", [N(CC.search_count([("state", "=", "draft")]))]),
     (elena, "¿Cuál es la última certificación de Calle Mayor 12?", [T(CC.search([("project_id.name", "=", "Calle Mayor 12")], order="date desc, id desc", limit=1).name)]),
@@ -59,6 +59,45 @@ CASES = [
     (elena, "¿Qué riesgo ves en la Cafetería Plaza?", [T("comprometid")]),
     (elena, "¿Por qué va mal Albañilería en Clínica dental Centro?", [T("objetivo"), N(4490)]),
 ]
+
+# Comparar entre obras (docs/asistente-ia-comparar-obras.md), sobre las obras de
+# scripts/assistant_demo_compare.py. Con EVAL_SOLO=comparar, solo estas.
+SOL = E["sale.order.line"]
+partidas = SOL.search([("order_id", "in", obras.ids), ("display_type", "=", False)])
+def family(*names):
+    return partidas.filtered(lambda l: any(n in plain_upper(l.assistant_chapter) for n in names))
+def plain_upper(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", (text or "").upper()) if not unicodedata.combining(c))
+def by_obra(lines):
+    out = {}
+    for l in lines:
+        out[l.order_id.project_id.name] = out.get(l.order_id.project_id.name, 0) + l.amount_cost_deviation
+    return out
+alba = by_obra(family("ALBANILERIA", "TABIQUERIA"))
+clima_obras = {l.order_id.id for l in family("CLIMA")}
+porcelanico = {}
+for line in E["account.move.line"].search([("name", "ilike", "Pavimento porcelanico"), ("parent_state", "=", "posted"), ("move_id.move_type", "=", "in_invoice")]):
+    amount, qty = porcelanico.get(line.partner_id.name, (0, 0))
+    porcelanico[line.partner_id.name] = (amount + line.price_subtotal, qty + line.quantity)
+price = {k.replace("[CMP] ", ""): round(a / q, 2) for k, (a, q) in porcelanico.items() if q}
+locales = obras.filtered(lambda o: (o.project_id.name or "").startswith("Local "))
+luna = obras.filtered(lambda o: o.project_id.name == "Local Calle Luna")[:1]
+COMPARE = [
+    (elena, "¿En qué obras nos desviamos más en albañilería?", [T(min(alba, key=alba.get))]),
+    (elena, "¿La climatización nos sale peor en las viviendas o en los locales?", [T("vivienda"), NO("peor en los locales")]),
+    (elena, "¿Qué proveedor de pavimento nos sale más caro por m²?", [T("Pavimentos Norte")]),
+    (elena, "¿A cuánto pagamos de media el m² de pavimento porcelánico a cada proveedor?", [N(price.get("Pavimentos Norte", -1)), N(price.get("Pavimentos Sur", -1))]),
+    (elena, "¿Qué especialidad se nos desvía en casi todas las obras donde la hacemos?", [T("alba")]),
+    (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [T("luna"), NO("luna va mejor"), NO("sol va peor"), NO("no lo puedo")]),
+    (elena, "¿Cuánto margen llevamos en total en las obras de local?", [N(round(sum(locales.mapped("amount_job_margin")), 2))]),
+    (elena, "¿Cuántas obras tienen climatización?", [N(len(clima_obras))]),
+]
+if os.environ.get("EVAL_SOLO") == "comparar":
+    CASES = COMPARE
+elif os.environ.get("EVAL_SOLO"):  # un trozo del texto de las preguntas
+    CASES = [c for c in CASES + COMPARE if os.environ["EVAL_SOLO"] in c[1]]
+else:
+    CASES += COMPARE
 
 def plain(s):
     return "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))

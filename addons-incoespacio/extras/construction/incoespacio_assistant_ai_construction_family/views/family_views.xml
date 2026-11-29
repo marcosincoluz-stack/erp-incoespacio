@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_family_merge_form" model="ir.ui.view">
+        <field name="name">assistant.chapter.family.merge.form</field>
+        <field name="model">assistant.chapter.family.merge</field>
+        <field name="arch" type="xml">
+            <form>
+                <p
+        >Las partidas y capítulos de esta familia pasan a la otra, que se queda también sus palabras clave. Esta se archiva.</p>
+                <group>
+                    <field name="family_id" />
+                    <field name="target_id" />
+                </group>
+                <footer>
+                    <button name="action_merge" type="object" string="Juntar" class="btn-primary" />
+                    <button special="cancel" string="Cancelar" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_family_merge" model="ir.actions.act_window">
+        <field name="name">Juntar familias</field>
+        <field name="res_model">assistant.chapter.family.merge</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_family_tree" model="ir.ui.view">
+        <field name="name">assistant.chapter.family.tree</field>
+        <field name="model">assistant.chapter.family</field>
+        <field name="arch" type="xml">
+            <tree decoration-warning="to_review">
+                <field name="sequence" widget="handle" />
+                <field name="name" />
+                <field name="keywords" />
+                <field name="origin" />
+                <field name="to_review" widget="boolean_toggle" />
+                <field name="line_count" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_family_form" model="ir.ui.view">
+        <field name="name">assistant.chapter.family.form</field>
+        <field name="model">assistant.chapter.family</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+            name="%(action_family_merge)d"
+            type="action"
+            string="Juntar con otra"
+            context="{'default_family_id': id}"
+          />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_lines" type="object" class="oe_stat_button" icon="fa-list">
+                            <field name="line_count" widget="statinfo" string="Partidas" />
+                        </button>
+                    </div>
+                    <group>
+                        <field name="name" />
+                        <field name="keywords" />
+                        <field name="origin" />
+                        <field name="to_review" />
+                    </group>
+                    <field name="mapping_ids" readonly="1">
+                        <tree>
+                            <field name="name" />
+                            <field name="origin" />
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_family_search" model="ir.ui.view">
+        <field name="name">assistant.chapter.family.search</field>
+        <field name="model">assistant.chapter.family</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="keywords" />
+                <filter name="to_review" string="Nuevas, por revisar" domain="[('to_review', '=', True)]" />
+                <filter name="archived" string="Archivadas" domain="[('active', '=', False)]" />
+            </search>
+        </field>
+    </record>
+
+    <record id="action_family" model="ir.actions.act_window">
+        <field name="name">Familias de capítulo</field>
+        <field name="res_model">assistant.chapter.family</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="view_mapping_tree" model="ir.ui.view">
+        <field name="name">assistant.chapter.mapping.tree</field>
+        <field name="model">assistant.chapter.mapping</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom" create="0">
+                <field name="name" />
+                <field name="family_id" />
+                <field name="mixed" />
+                <field name="origin" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mapping_search" model="ir.ui.view">
+        <field name="name">assistant.chapter.mapping.search</field>
+        <field name="model">assistant.chapter.mapping</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="family_id" />
+                <filter name="by_ai" string="Por la IA" domain="[('origin', '=', 'ai')]" />
+                <filter
+          name="no_family"
+          string="Sin familia"
+          domain="[('family_id', '=', False), ('mixed', '=', False)]"
+        />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_family" string="Familia" context="{'group_by': 'family_id'}" />
+                    <filter name="group_origin" string="De dónde" context="{'group_by': 'origin'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mapping" model="ir.actions.act_window">
+        <field name="name">Capítulos clasificados</field>
+        <field name="res_model">assistant.chapter.mapping</field>
+        <field name="view_mode">tree</field>
+    </record>
+
+    <record id="view_family_lines" model="ir.ui.view">
+        <field name="name">sale.order.line.tree.family</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="assistant_project_id" string="Obra" />
+                <field name="assistant_chapter" />
+                <field name="assistant_subchapter" optional="hide" />
+                <field name="name" />
+                <field name="assistant_family_id" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_lines_without_family" model="ir.actions.act_window">
+        <field name="name">Partidas sin familia</field>
+        <field name="res_model">sale.order.line</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_family_lines" />
+        <field
+      name="domain"
+    >[('display_type', '=', False), ('order_id.project_id', '!=', False), ('order_id.state', '!=', 'cancel'), ('assistant_family_id', '=', False)]</field>
+    </record>
+
+    <menuitem
+    id="menu_family"
+    name="Familias de capítulo"
+    parent="incoespacio_assistant.menu_incobot_config"
+    action="action_family"
+    sequence="40"
+    groups="base.group_system"
+  />
+    <menuitem
+    id="menu_mapping"
+    name="Capítulos clasificados"
+    parent="incoespacio_assistant.menu_incobot_config"
+    action="action_mapping"
+    sequence="41"
+    groups="base.group_system"
+  />
+    <menuitem
+    id="menu_lines_without_family"
+    name="Partidas sin familia"
+    parent="incoespacio_assistant.menu_incobot_config"
+    action="action_lines_without_family"
+    sequence="42"
+    groups="base.group_system"
+  />
+</odoo>

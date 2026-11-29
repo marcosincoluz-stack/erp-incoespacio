@@ -417,7 +417,7 @@ class TestAIConstruction(TransactionCase):
         compras = self._run(
             buyer, "consultar", que="compras_partidas", filtros=partida
         )["result"]
-        self.assertEqual(compras["filas"][0]["cantidad"], 4)
+        self.assertEqual(compras["filas"][0]["unidades"], 4)
         self.assertEqual(compras["filas"][0]["importe"], 100)
         certs = self._run(
             buyer, "consultar", que="certificaciones_partidas", filtros=partida
@@ -486,3 +486,24 @@ class TestAIConstruction(TransactionCase):
         section = order.order_line.filtered(lambda l: l.name == "Capítulo B")
         section.name = "Capítulo C"
         self.assertEqual(pintura.assistant_chapter, "Capítulo C")
+
+    def test_compare_in_percent_by_two_fields(self):
+        # docs/asistente-ia-comparar-obras.md, sprint 3: el % lo calcula el código.
+        self._obra_con_capitulos()
+        accountant = self._accountant()
+        obra = [{"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}]
+        reply = self._run(
+            accountant,
+            "consultar",
+            que="partidas",
+            filtros=obra,
+            agrupar="capitulo,obra",
+            sumar=["desviacion"],
+        )["result"]
+        rows = {(g["capitulo"], g["obra"]): g for g in reply["grupos"]}
+        a = rows[("Capítulo A", "Nave Capítulos")]
+        # (400 − 600) + (200 − 150) = −150 sobre 600 de objetivo ejecutado.
+        self.assertAlmostEqual(a["desviacion"], -150)
+        self.assertAlmostEqual(a["objetivo_ejecutado"], 600)
+        self.assertEqual(a["desviacion_pct"], -25.0)
+        self.assertIsNone(rows[("Capítulo B", "Nave Capítulos")]["desviacion_pct"])

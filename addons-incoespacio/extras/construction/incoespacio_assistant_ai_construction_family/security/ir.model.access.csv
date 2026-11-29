@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_family_user,assistant.chapter.family.user,model_assistant_chapter_family,base.group_user,1,0,0,0
+access_family_system,assistant.chapter.family.system,model_assistant_chapter_family,base.group_system,1,1,1,1
+access_mapping_system,assistant.chapter.mapping.system,model_assistant_chapter_mapping,base.group_system,1,1,1,1
+access_family_merge_system,assistant.chapter.family.merge.system,model_assistant_chapter_family_merge,base.group_system,1,1,1,1
