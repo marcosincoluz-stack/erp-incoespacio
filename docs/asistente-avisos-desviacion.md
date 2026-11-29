@@ -1,0 +1,143 @@
+# IncoBot: aviso de obra que se desvía
+
+Plan 3 de 3 de las mejoras tras subir IncoBot a main. Los otros dos están
+hechos: rendimiento (`docs/asistente-ia-rendimiento.md`) y comparar entre obras
+(`docs/asistente-ia-comparar-obras.md`). Se hace en la rama
+`feat-incobot-aviso-desviacion`.
+
+## Qué queremos
+
+Que IncoBot avise **cuando una obra empieza a desviarse, antes de que sea
+tarde**, igual que ya avisa de las certificaciones sin facturar o de las
+facturas sin obra: en el chat, en el resumen de «Buenos días», tachado cuando
+se arregla, y con «¿por qué?» que la IA ya sabe contestar.
+
+Hoy eso solo se ve si alguien abre la pestaña Márgenes de cada obra.
+
+## Lo que ya hay
+
+- **Avisos por reglas** (`incoespacio_assistant`): cada tipo de aviso tiene un
+  colector, días de margen, roles que lo reciben y «también al responsable del
+  registro». Los recibe solo quien puede abrir el registro. Se tachan solos
+  cuando dejan de cumplirse, también al momento de guardar (ganchos de
+  `incoespacio_assistant_done` y `incoespacio_assistant_construction`).
+- **Datos de la desviación**, por partida y por obra (pestaña Márgenes):
+  objetivo ejecutado, coste, desviación, coste adelantado sin avance y
+  previsión de coste y margen a fin de obra.
+- **La IA explica el porqué** de una obra o partida (plan de márgenes) y
+  compara con otras obras (plan 2).
+
+## Decisiones (2026-11-29: las tres propuestas, aceptadas)
+
+### 1. ¿Avisa por obra o por partida?
+
+**Propuesta: un aviso por obra**, que en su texto nombra sus 3 peores partidas.
+Uno por partida inundaría el chat: una obra que va mal suele tener 10 o 20
+partidas desviadas a la vez.
+
+> Obra Vivienda Mayor · se desvía −2.169 € (−32 %) · peores: Pavimento
+> porcelánico −730 €, Lijado y barnizado −1.450 € sin avance…
+
+### 2. ¿Cuándo avisa?
+
+**Propuesta: cuando se cumpla cualquiera de estas dos**, y con umbrales que se
+pueden cambiar en IncoBot → Configuración → Tipos de aviso:
+
+- **Se está desviando:** la desviación de lo ya ejecutado pasa del −10 % y de
+  1.000 €, con al menos un 20 % de avance (antes hay pocos datos y saltaría por
+  nada).
+- **Va a perder dinero:** el margen previsto a fin de obra es negativo, aunque
+  hoy todavía gane. Es el aviso «antes de que sea tarde».
+
+Se tacha solo cuando la obra vuelve a estar por debajo de los umbrales (al
+contabilizar facturas, certificar o cambiar el presupuesto) y vuelve a salir
+si empeora otra vez.
+
+### 3. ¿A quién?
+
+- **Con cifras:** al jefe de obra de cada obra y a quien tenga el rol que se
+  elija (dirección, administración). El jefe de obra **tendrá Facturación**,
+  porque sube las facturas de proveedor, así que recibe el aviso completo.
+- **Red de seguridad:** si alguien que lo recibe no tiene Facturación, le
+  llega sin importes («la obra Vivienda Mayor se está desviando en Pavimento
+  porcelánico y Lijado y barnizado; habla con administración»). Nunca le llega
+  una cifra que no vería en pantalla.
+
+## Sprints
+
+### Sprint 1 — Calibrar con datos
+
+- Con las obras de prueba (`MARG-` y `CMP-`) y las de volumen del plan 1,
+  calcular qué obras avisarían con los umbrales propuestos y cuántas con
+  umbrales más estrictos o más laxos. Una tabla para que decidas antes de
+  programar: avisar de 2 obras de 20 sirve; avisar de 15 de 20, no.
+
+### Resultado (2026-11-29)
+
+`scripts/assistant_deviation_calibrate.py` (solo lee), con las 26 obras en
+marcha de la demo:
+
+| Umbrales | Obras que avisan |
+|---|---|
+| Estricto: desvío ≤ −15 %, ≥ 2.000 €, avance ≥ 30 %, o pérdida prevista | 4 de 26 |
+| **Propuesto: ≤ −10 %, ≥ 1.000 €, avance ≥ 20 %, o pérdida prevista** | **4 de 26** |
+| Laxo: ≤ −5 %, ≥ 500 €, avance ≥ 10 %, o pérdida prevista | 5 de 26 |
+
+Avisan Local Calle Luna (−26 %), Vivienda Olivo (−26 %), Oficina diáfana
+(−18 %, −3.246 €) y Vivienda Mayor. Esta última solo va −15 % hoy, pero **va a
+perder 1.776 €** a fin de obra: es justo el aviso «antes de que sea tarde». Tres
+de las cuatro van a perder dinero.
+
+- **El propuesto avisa de 4 de 26 (15 %):** pocas, y todas las que van mal de
+  verdad. Se queda como valor por defecto.
+- **Lo que se queda fuera:** Vivienda Rosales va −15 % pero solo −887 €, por
+  debajo de los 1.000 €. En la demo las obras son pequeñas (unos 7.000 €). Con
+  obras de verdad, más grandes, 1.000 € es poco. Los euros mínimos se pueden
+  cambiar en Configuración si hace falta.
+- **12 obras de la demo no tienen coste objetivo** (desviación 0): con ellas
+  solo puede saltar el de «va a perder dinero».
+
+### Sprint 2 — El tipo de aviso
+
+- Tipo «Obra que se desvía» en `incoespacio_assistant_construction`, con su
+  colector. Usa los mismos datos que la pestaña Márgenes, sin recalcular nada
+  aparte.
+- Umbrales en el propio tipo de aviso (%, €, avance mínimo y «avisar si va a
+  perder dinero»), editables en Configuración.
+- Texto con la desviación, el % y las 3 peores partidas, y el enlace a la obra.
+- Qué hacer, bajo el título: «Pregúntale a IncoBot por qué va mal la obra».
+
+### Sprint 3 — Quién lo recibe y con qué cifras
+
+- Solo con cifras a quien tenga Facturación (comprobado en el servidor, como el
+  resto del catálogo).
+- El jefe de obra sin Facturación, según lo que decidas: sin cifras o nada.
+- Tests de que ningún aviso con importes llega a quien no los vería en
+  pantalla.
+
+### Sprint 4 — Que se tache solo
+
+- Ganchos para volver a comprobar la obra al contabilizar o cambiar una factura
+  de proveedor imputada, al confirmar un pedido de compra y al certificar
+  (este último ya existe).
+- Tests: el aviso sale, se tacha al corregir la imputación y vuelve si
+  empeora.
+
+### Sprint 5 — Cerrar
+
+- Pregunta nueva en la batería: «¿Qué obras se están desviando?» (con
+  `mis_avisos` o comparando).
+- Medir el colector con los datos de volumen: el cron de avisos no debe tardar
+  más de unos segundos con 60 obras.
+- Página de wiki, documentación de producción, CI completa.
+
+## Riesgos
+
+- **Avisos de más:** si salta por todo, la gente deja de leerlos. Por eso se
+  calibra antes (sprint 1), hay avance mínimo y euros mínimos, y es un aviso
+  por obra.
+- **Obras sin coste objetivo:** no hay desviación (sale 0). Solo puede saltar
+  el de «va a perder dinero».
+- **Datos mal imputados:** una factura en la partida equivocada puede disparar
+  el aviso. Es útil igualmente: obliga a mirarlo, y al corregir la imputación
+  se tacha solo.
