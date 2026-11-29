@@ -225,6 +225,42 @@ valoraciones y va añadido a la lista de `docs/asistente-produccion.md`.
   con el mismo script (`--borrar`).
 - Actualizar `docs/asistente-produccion.md` con los límites nuevos.
 
+### Resultado (2026-11-29)
+
+Mismos datos de volumen que en el sprint 1, antes y después:
+
+| Consulta | Antes | Después |
+|---|---|---|
+| Partidas por desviación (recorre 3.000) | 4,47 s | **1,23 s** |
+| Partidas de un capítulo | 4,31 s | **0,10 s** |
+| Partidas por capítulo, sumando coste y desviación | 1,19 s | **0,74 s** |
+| Partidas de la obra de 3.000 (50 filas) | 0,24 s | **0,15 s** |
+| Certificado por mes de la obra grande | error | **0,03 s** |
+| Contactos que más nos deben | error | **0,07 s** |
+| El resto | ≤ 0,65 s | ≤ 0,43 s |
+| Llamadas de más de 2 s | 3 | **0** |
+
+Preguntas enteras con Gemini: entre **2,4 y 5,9 s** (antes, entre 1,4 y 11,6 s).
+
+- **Batería (26 preguntas, sin los datos de volumen):** 25/26 y 24/26 en dos
+  pasadas. Ninguna pregunta falla en las dos: es variación de Gemini, no de
+  estos cambios. Lo que se ha visto:
+  - Una vez llamó a una herramienta que no existe. Ahora el error le dice
+    cuáles hay, para que se corrija sola.
+  - Una vez buscó la obra por el número de presupuesto.
+  - Una vez ordenó al revés («la más cara»).
+  - Una vez dijo «el capítulo que va peor» mirando el coste. Ahora la ayuda de
+    partidas dice que eso se mide por desviación o margen.
+- **CI completa:** 352 tests, 0 fallos. Lint y tope de líneas en verde.
+- **Datos `VOL` borrados de la demo** con `VOL_BORRAR=1`: 40 obras, 2.016
+  facturas, 215 pedidos, 525 cobros y 500 contactos, que se archivan.
+- **`docs/asistente-produccion.md`** incluye el módulo nuevo en la lista de
+  instalación.
+
+**Pendiente, fuera de este plan:** que la batería salga 26/26 de forma estable,
+sin variación entre pasadas. Para eso habría que repetir cada pregunta varias
+veces y afinar las instrucciones de lo que más falle.
+
 ## Riesgos
 
 - **Leer de golpe y los permisos:** un campo calculado puede dar `AccessError`

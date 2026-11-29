@@ -199,7 +199,7 @@ class AssistantAIQuestion(models.Model):
 
     def _run_tool(self, tools, name, args):
         if name not in tools:
-            return {"error": "Herramienta desconocida."}
+            return {"error": "No existe; usa: %s." % ", ".join(tools)}
         method = tools[name][1]
         user_env = self.env(user=self.user_id.id, su=False)
         user_env = user_env(context=dict(user_env.context, lang=self.user_id.lang))
