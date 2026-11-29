@@ -191,3 +191,13 @@ class TestFamily(TransactionCase):
         )
         groups = {g["obra"]: g["cantidad"] for g in reply["result"]["grupos"]}
         self.assertEqual(groups, {"Local P": 1, "Vivienda Q": 2})
+        # Por familia y obra, sin filtrar: agrupar por familia también vale.
+        reply = question._run_tool(
+            question._tools(),
+            "consultar",
+            {"que": "partidas", "agrupar": "familia,obra"},
+        )
+        pairs = {
+            (g["familia"], g["obra"]): g["cantidad"] for g in reply["result"]["grupos"]
+        }
+        self.assertEqual(pairs[("Climatización", "Vivienda Q")], 2)

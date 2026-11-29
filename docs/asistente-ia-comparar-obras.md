@@ -203,6 +203,30 @@ de `docs/asistente-produccion.md`, con 14 familias de partida.
   grande siempre tiene más euros); decir con cuántas obras compara («en 3 de 4
   obras»); con menos de 3 obras, avisar de que es poco para sacar una regla.
 
+### Resultado (2026-11-29)
+
+- **`obras`, campos nuevos:** avance, objetivo, objetivo ejecutado, desviación,
+  desviación en % y margen en %. Los de coste, solo con Facturación (hay un
+  test con un jefe de obra sin ella).
+- **Agrupar por dos campos** («familia,obra»), solo recorriendo partidas, en
+  `incoespacio_assistant_ai_catalog_calc`: todos los pares en orden, hasta 150.
+- **Porcentajes y cocientes calculados por el código**, con `ratios` en la
+  entrada del catálogo. En partidas, `desviacion_pct` = desviación ÷ objetivo
+  ejecutado × 100. Si la IA suma la desviación, el código suma también el
+  objetivo ejecutado y añade el %. Sale vacío si no hay objetivo ejecutado. Sirve
+  igual para el precio medio del sprint 4.
+- **Agrupar por un campo obligatorio también vale** como filtro: «por familia»
+  en todas las obras ya no pide filtrar por obra. Al agrupar se recorren hasta
+  6.000 partidas (`group_scan`).
+- **Pautas de comparar en la ayuda de partidas:** comparar en %, decir en
+  cuántas obras de cuántas pasa, y avisar si son menos de 3.
+- **Batería de comparar: 7/8 en las dos pasadas** (antes 5/8). Ya sale «qué
+  especialidad se desvía en casi todas las obras». Falla, alternando, una de
+  las dos de precio de proveedor (sprint 4): se queda sin consultas buscando
+  cómo sacar el precio por m².
+- Pasan los 83 tests de IncoBot IA, con 1 test nuevo en obras y una prueba más en
+  el de familias.
+
 ## Sprint 4 — Precios de proveedor
 
 - **`gastos`**, campos nuevos: unidad, código y familia de la partida.

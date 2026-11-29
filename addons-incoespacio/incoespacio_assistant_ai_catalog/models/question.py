@@ -142,8 +142,8 @@ class AssistantAIQuestion(models.Model):
                     "limite": {"type": "integer"},
                     "agrupar": {
                         "type": "string",
-                        "description": "Un campo para agrupar (fechas: «campo:mes» o "
-                        "«campo:año»). Devuelve grupos con cuántos hay y las sumas.",
+                        "description": "Uno o dos campos («familia,obra»; fechas: "
+                        "«campo:mes» o «campo:año»). Grupos con cuántos y sus sumas.",
                     },
                     "sumar": {
                         "type": "array",

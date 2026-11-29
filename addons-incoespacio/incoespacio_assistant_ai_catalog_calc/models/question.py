@@ -10,6 +10,8 @@ from odoo.addons.incoespacio_assistant_ai_catalog.models.question_more import (
     SCAN,
 )
 
+MAX_PAIRS = 150  # grupos al agrupar por dos campos (familia × obra)
+
 # Va aparte de incoespacio_assistant_ai_catalog, que está en el tope de líneas.
 #
 # Dos cosas para entradas grandes como las partidas de obra:
@@ -23,17 +25,46 @@ class AssistantAIQuestion(models.Model):
     _inherit = "assistant.ai.question"
 
     def _tool_query(self, env, que="", filtros=None, agrupar="", sumar=None, **kw):
+        entry = self._catalog().get(que, {})
+        sumar = self._with_ratio_parts(entry, sumar)
         try:
-            self._check_required(que, filtros)
+            self._check_required(que, filtros, agrupar)
             if self._needs_calc(env, que, agrupar, sumar, filtros):
-                return self._grouped_calc(
+                result = self._grouped_calc(
                     env, que, filtros, agrupar, sumar, kw.get("limite", 20)
                 )
+                return self._with_ratios(entry, result)
         except CatalogError as error:
             return {"error": str(error)}
-        return super()._tool_query(
+        result = super()._tool_query(
             env, que=que, filtros=filtros, agrupar=agrupar, sumar=sumar, **kw
         )
+        return self._with_ratios(entry, result)
+
+    # «ratios» de la entrada: {nombre: (numerador, denominador, factor)}. Si se
+    # suma el numerador, se suma también el denominador y cada grupo trae el
+    # cociente, calculado aquí para que la IA no tenga que dividir.
+    @staticmethod
+    def _with_ratio_parts(entry, sumar):
+        sums = [s for s in sumar or [] if isinstance(s, str)]
+        for num, den, _factor in entry.get("ratios", {}).values():
+            if num in sums and den not in sums:
+                sums.append(den)
+        return sums
+
+    @staticmethod
+    def _with_ratios(entry, result):
+        ratios = entry.get("ratios")
+        if not ratios or not isinstance(result, dict):
+            return result
+        for row in result.get("grupos", []) + [result.get("sumas") or {}]:
+            for name, (num, den, factor) in ratios.items():
+                values = row.get(num), row.get(den)
+                if all(isinstance(v, (int, float)) for v in values):
+                    row[name] = (
+                        round(values[0] / values[1] * factor, 1) if values[1] else None
+                    )
+        return result
 
     # Filtrar por un texto calculado (p. ej. el capítulo de una partida): se lee
     # y se compara aquí, sin distinguir mayúsculas ni acentos de más.
@@ -60,11 +91,13 @@ class AssistantAIQuestion(models.Model):
             return text == wanted if op[1] == "=" else wanted in text
         return super()._holds(value, op, wanted)
 
-    def _check_required(self, que, filtros):
+    def _check_required(self, que, filtros, agrupar=""):
         needed = self._catalog().get(que, {}).get("requires")
         if not needed:
             return
         used = {i.get("campo") for i in filtros or [] if isinstance(i, dict)}
+        # Agrupar por uno de ellos también vale («por familia» en todas las obras).
+        used |= {self._labels(agrupar)[0]} if agrupar else set()
         if not used & set(needed):
             raise CatalogError(
                 "Para consultar %s filtra por %s." % (que, " o ".join(needed))
@@ -75,8 +108,9 @@ class AssistantAIQuestion(models.Model):
         if not entry or not (agrupar or sumar):
             return False
         Model, known = env[entry["model"]], entry["fields"]
-        label = str(agrupar or "").partition(":")[0]
-        names = [n for n in [label] + list(sumar or []) if n in known]
+        if len(self._labels(agrupar)) > 1:
+            return True  # agrupar por dos campos solo se hace aquí
+        names = [n for n in self._labels(agrupar) + list(sumar or []) if n in known]
         if any(not _in_db(Model._fields[known[n][0]]) for n in names):
             return True
         # Un filtro por un dato calculado que no se puede buscar en la base.
@@ -84,14 +118,18 @@ class AssistantAIQuestion(models.Model):
         fields_ = [Model._fields[known[n][0]] for n in used if n in known]
         return any(not (f.store or f.search) for f in fields_)
 
+    @staticmethod
+    def _labels(agrupar):
+        """«familia,obra» → ["familia", "obra"] (como mucho dos; sin «:mes»)."""
+        parts = [p.partition(":")[0].strip() for p in str(agrupar or "").split(",")]
+        return [p for p in parts if p][:2]
+
     def _grouped_calc(self, env, que, filtros, agrupar, sumar, limite):
-        label = str(agrupar or "").partition(":")[0]
+        labels = self._labels(agrupar)
         sums = list(sumar or [])
-        entry, Model, known, hidden = self._entry(
-            env, que, [label] * bool(label) + sums
-        )
+        entry, Model, known, hidden = self._entry(env, que, labels + sums)
         filtros = [i if isinstance(i, dict) else {} for i in filtros or []]
-        for name in [label] + sums + [i.get("campo") for i in filtros]:
+        for name in labels + sums + [i.get("campo") for i in filtros]:
             if name in hidden:
                 raise CatalogError("No tienes permiso para ver %s." % name)
         for name in sums:
@@ -105,20 +143,20 @@ class AssistantAIQuestion(models.Model):
             else:
                 domain.append(self._condition(env, Model, known, item))
         Model.check_access_rights("read")
-        scan = entry.get("scan", SCAN)
+        scan = entry.get("group_scan", entry.get("scan", SCAN))
         total = Model.search_count(domain)
         if total > scan:
             raise CatalogError(
                 "Hay %d %s; para sumar datos calculados filtra hasta %d o menos."
                 % (total, que, scan)
             )
-        group_field = known[label][0] if label else None
+        group_fields = [known[label][0] for label in labels]
         names = [known[n][0] for n in sums] + [n for n, _o, _v in later]
         rows = self._rows(
             env,
             entry["model"],
             domain,
-            names + [group_field] * bool(label),
+            names + group_fields,
             entry.get("order"),
             scan,
             scan,
@@ -128,34 +166,40 @@ class AssistantAIQuestion(models.Model):
         ]
         groups = {}
         for row in rows:
-            key = row.get(group_field) if label else None
-            group = groups.setdefault(
-                key,
-                dict.fromkeys(
-                    sums,
-                    0.0,
-                )
-                | {"cantidad": 0},
-            )
+            key = tuple(row.get(f) for f in group_fields)
+            group = groups.setdefault(key, dict.fromkeys(sums, 0.0) | {"cantidad": 0})
             group["cantidad"] += 1
             for name in sums:
                 value = row.get(known[name][0])
                 group[name] += value if isinstance(value, (int, float)) else 0.0
-        if not label:
-            totals = groups.get(None, dict.fromkeys(sums, 0.0))
+        if not labels:
+            totals = groups.get((), dict.fromkeys(sums, 0.0))
             return {
                 "que": que,
                 "total": len(rows),
                 "sumas": {n: totals.get(n, 0.0) for n in sums},
             }
-        first = sums[0] if sums else "cantidad"
-        ordered = sorted(groups.items(), key=lambda kv: kv[1][first], reverse=True)
+        if len(labels) > 1:
+            # Por dos campos: todos los pares en orden, hasta MAX_PAIRS.
+            ordered, top = (
+                sorted(groups.items(), key=lambda kv: [str(k) for k in kv[0]]),
+                MAX_PAIRS,
+            )
+        else:
+            first = sums[0] if sums else "cantidad"
+            ordered = sorted(groups.items(), key=lambda kv: kv[1][first], reverse=True)
+            top = self._limit(limite, MAX_GROUPS)
         out = [
             {
-                label: key if key not in (False, None, "") else "(sin %s)" % label,
+                **{
+                    label: value
+                    if value not in (False, None, "")
+                    else "(sin %s)" % label
+                    for label, value in zip(labels, key)
+                },
                 **values,
             }
-            for key, values in ordered[: self._limit(limite, MAX_GROUPS)]
+            for key, values in ordered[:top]
         ]
         return {
             "que": que,

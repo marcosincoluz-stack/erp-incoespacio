@@ -50,6 +50,22 @@ CATALOG = {
         ),
         "comprometido": ("amount_job_po", "Pedidos de compra de la obra."),
         "certificaciones": ("certification_count", "Cuántas certificaciones tiene."),
+        # Para comparar obras (docs/asistente-ia-comparar-obras.md, sprint 3):
+        # en %, porque una obra grande siempre tiene más euros.
+        "avance": ("progress_percent", "% certificado sobre el presupuesto."),
+        "objetivo": ("amount_planned", "Coste objetivo de toda la obra."),
+        "objetivo_ejecutado": ("amount_planned_done", "Coste objetivo de lo hecho."),
+        "desviacion": (
+            "amount_cost_deviation",
+            "Objetivo ejecutado − coste (negativo = sobrecoste).",
+            FULL_COST,
+        ),
+        "desviacion_pct": (
+            "assistant_deviation_percent",
+            "Desviación en % del objetivo ejecutado: compara obras de distinto tamaño.",
+            FULL_COST,
+        ),
+        "margen_pct": ("margin_percent_real", "% de margen real.", FULL_COST),
     },
 }
 
@@ -143,6 +159,10 @@ PARTIDAS = {
     "labels": ["name"],
     "requires": ["obra", "presupuesto", "codigo", "descripcion"],
     "scan": 3000,
+    # Al agrupar se pueden recorrer más (comparar familias en todas las obras).
+    "group_scan": 6000,
+    # Al sumar desviación, cada grupo trae también su % (lo calcula el código).
+    "ratios": {"desviacion_pct": ("desviacion", "objetivo_ejecutado", 100)},
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "presupuesto": ("order_id", "El presupuesto de la obra."),
@@ -296,6 +316,21 @@ JOB_SPEC = {
         "required": ["obra"],
     },
 }
+
+
+class SaleOrder(models.Model):
+    _inherit = "sale.order"
+
+    assistant_deviation_percent = fields.Float(
+        string="Desviación (%)", compute="_compute_assistant_deviation_percent"
+    )
+
+    def _compute_assistant_deviation_percent(self):
+        for order in self:
+            done = order.amount_planned_done
+            order.assistant_deviation_percent = (
+                order.amount_cost_deviation / done * 100.0 if done else 0.0
+            )
 
 
 class SaleOrderLine(models.Model):
