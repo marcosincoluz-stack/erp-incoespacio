@@ -69,6 +69,17 @@ CASES = [
       "agrupar": "empresa", "sumar": ["pendiente"]}),
     ("contactos: por cobrar", "consultar",
      {"que": "contactos", "orden": "por_cobrar", "descendente": True, "limite": 10}),
+    # Comparar entre obras (docs/asistente-ia-comparar-obras.md).
+    ("comparar: familia × obra (todas)", "consultar",
+     {"que": "partidas", "agrupar": "familia,obra", "sumar": ["desviacion"]}),
+    ("comparar: una familia por obra", "consultar",
+     {"que": "partidas", "filtros": [f("familia", "contiene", "alban")], "agrupar": "obra",
+      "sumar": ["desviacion"]}),
+    ("comparar: obras por desviación %", "consultar",
+     {"que": "obras", "orden": "desviacion_pct", "descendente": False, "limite": 10}),
+    ("precios: proveedores de una familia", "consultar",
+     {"que": "gastos", "filtros": [f("familia", "contiene", "paviment")],
+      "agrupar": "proveedor", "sumar": ["importe"]}),
     ("resumen_obra", "resumen_obra", {"obra": BIG}),
     ("mis_avisos", "mis_avisos", {}),
 ]

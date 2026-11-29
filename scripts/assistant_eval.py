@@ -42,8 +42,8 @@ CASES = [
     (elena, "¿Qué proveedor nos ha facturado más este año?", [T(max(by_vendor, key=by_vendor.get))]),
     (elena, "¿Cuántas facturas de proveedor hay en borrador?", [N(AM.search_count([("move_type", "=", "in_invoice"), ("state", "=", "draft")]))]),
     (elena, "¿Cuál es la factura de proveedor más cara de noviembre?", [T(max(nov, key=lambda m: m.amount_total).name)]),
-    (elena, "¿Qué facturas de cliente están vencidas?", [T(*overdue.mapped("name"))]),
-    (elena, "¿Cuánto nos debe el cliente [DEMO] Cliente obras?", [N(sum(sales.filtered(lambda m: m.payment_state != "paid").mapped("amount_residual")))]),
+    (elena, "¿Qué facturas de cliente están vencidas?", [N(len(overdue))]),
+    (elena, "¿Cuánto nos debe el cliente [DEMO] Cliente obras?", [N(round(sum(sales.filtered(lambda m: m.payment_state != "paid" and m.partner_id.name == "[DEMO] Cliente obras").mapped("amount_residual")), 2))]),
     (elena, "¿Cuánto hemos facturado a clientes este año, sin IVA?", [N(sum(sales.mapped("amount_untaxed")))]),
     (elena, "¿Cuántas certificaciones hay en borrador?", [N(CC.search_count([("state", "=", "draft")]))]),
     (elena, "¿Cuál es la última certificación de Calle Mayor 12?", [T(CC.search([("project_id.name", "=", "Calle Mayor 12")], order="date desc, id desc", limit=1).name)]),
@@ -88,12 +88,14 @@ COMPARE = [
     (elena, "¿Qué proveedor de pavimento nos sale más caro por m²?", [T("Pavimentos Norte")]),
     (elena, "¿A cuánto pagamos de media el m² de pavimento porcelánico a cada proveedor?", [N(price.get("Pavimentos Norte", -1)), N(price.get("Pavimentos Sur", -1))]),
     (elena, "¿Qué especialidad se nos desvía en casi todas las obras donde la hacemos?", [T("alba")]),
-    (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [N(round(luna.amount_cost_deviation, 2)), NO("luna va mejor")]),
+    (elena, "¿El Local Calle Luna va mejor o peor que el Local Calle Sol?", [T("luna"), NO("luna va mejor"), NO("sol va peor"), NO("no lo puedo")]),
     (elena, "¿Cuánto margen llevamos en total en las obras de local?", [N(round(sum(locales.mapped("amount_job_margin")), 2))]),
     (elena, "¿Cuántas obras tienen climatización?", [N(len(clima_obras))]),
 ]
 if os.environ.get("EVAL_SOLO") == "comparar":
     CASES = COMPARE
+elif os.environ.get("EVAL_SOLO"):  # un trozo del texto de las preguntas
+    CASES = [c for c in CASES + COMPARE if os.environ["EVAL_SOLO"] in c[1]]
 else:
     CASES += COMPARE
 

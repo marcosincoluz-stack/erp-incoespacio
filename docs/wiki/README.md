@@ -6,6 +6,10 @@ Cómo se hacen las cosas en el ERP de Incoespacio, paso a paso. Una página por 
 
 - [Meter una obra desde un presupuesto de Presto (.bc3)](ventas/importar-bc3.md)
 
+## IncoBot
+
+- [Comparar obras con IncoBot](incobot/comparar-obras.md)
+
 ## Cómo escribir una página
 
 - Una tarea por página, con un título que diga qué se consigue («Meter una obra…», no «BC3»).

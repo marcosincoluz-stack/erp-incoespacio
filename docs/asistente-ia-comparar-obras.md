@@ -276,6 +276,50 @@ de `docs/asistente-produccion.md`, con 14 familias de partida.
 - Actualizar la wiki o los documentos de IncoBot con ejemplos de preguntas de
   comparar.
 
+### Resultado (2026-11-29)
+
+**Batería completa (26 de siempre + 8 de comparar = 34):** 32, 31, 32 y 32 en
+cuatro pasadas. Ninguna pregunta falla siempre: lo que falla cambia de una
+pasada a otra (variación de Gemini). Al revisarlo se arreglaron también:
+
+- **Dos comprobaciones de la batería** que las obras de prueba hacían falsas:
+  «cuánto nos debe [DEMO] Cliente obras» sumaba lo pendiente de todos los
+  clientes, y «facturas vencidas» exigía nombrar las 33. Ahora comprueba el
+  número.
+- **Ordenar sin decir el sentido:** los números van ahora de mayor a menor
+  («la más cara», «el que más debe»). Antes iban de menor a mayor y «la factura
+  más cara de noviembre» salía la más barata. Las fechas siguen de la más
+  reciente a la más antigua.
+
+**Con los datos de volumen del plan 1 (66 obras, 14.036 partidas):**
+
+| Consulta | Tiempo |
+|---|---|
+| Una familia en todas las obras, por obra (2.093 partidas) | 0,97 s |
+| Precios de proveedor de una familia | 0,03 s |
+| **Familia × obra en toda la empresa (14.036 partidas)** | **3,8 s** |
+| **Obras ordenadas por % de desviación** | **3,7 s** |
+| Lista de obras, también por margen | 0,05 s |
+
+- **Listar obras se había puesto lento** (de 0,06 a 1,6–3,7 s): sin pedir campos
+  concretos, se calculaban también los de comparar en las 66 obras. Ahora cada
+  entrada puede tener campos `default`, y los de comparar solo se calculan si
+  se piden. Hay un test que lo comprueba.
+- **Las dos de 3,7–3,8 s se aceptan:** son análisis de toda la empresa, se harán
+  pocas veces y caben de sobra en el tope de 60 s por pregunta. Para que la
+  primera conteste, al agrupar se recorren hasta 15.000 partidas (antes,
+  6.000) y se devuelven hasta 300 pares familia × obra.
+- La clasificación de las 14.000 partidas nuevas por familia la hizo sola el
+  cron mientras se cargaban los datos.
+
+**CI completa:** 363 tests, 0 fallos, también después de los últimos ajustes.
+Datos `VOL` borrados de la demo. Las 12 obras `CMP` se quedan para
+probar las preguntas de comparar; se borran con `CMP_BORRAR=1`.
+
+**Wiki:** página nueva `docs/wiki/incobot/comparar-obras.md`, con qué se le
+puede preguntar a IncoBot y cómo se revisan las familias. IncoBot la usa al
+contestar «¿cómo se hace…?».
+
 ## Decisiones (2026-11-29)
 
 1. **La lista de familias:** la de arriba es solo para empezar. Lo que no

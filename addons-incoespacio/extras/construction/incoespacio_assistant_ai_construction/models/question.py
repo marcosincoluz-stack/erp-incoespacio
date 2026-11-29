@@ -144,7 +144,7 @@ PARTIDAS = {
     "requires": ["obra", "presupuesto", "codigo", "descripcion"],
     "scan": 3000,
     # Al agrupar se pueden recorrer más (comparar familias en todas las obras).
-    "group_scan": 6000,
+    "group_scan": 15000,
     # Al sumar desviación, cada grupo trae también su % (lo calcula el código).
     "ratios": {"desviacion_pct": ("desviacion", "objetivo_ejecutado", 100)},
     "fields": {

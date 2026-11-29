@@ -65,6 +65,9 @@ class AssistantAIQuestion(models.Model):
             catalog["partidas"] = entry
         if "obras" in catalog:
             entry = dict(catalog["obras"])
+            # Los de comparar, solo si se piden: calcularlos en todas las obras
+            # cuesta (1,6 s para 66 obras frente a 0,06 s).
+            entry["default"] = list(entry["fields"])
             entry["fields"] = dict(entry["fields"], **OBRAS_FIELDS)
             catalog["obras"] = entry
         # Gastos y compras por familia: precios de proveedor de una especialidad.

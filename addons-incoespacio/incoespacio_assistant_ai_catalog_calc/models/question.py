@@ -10,7 +10,7 @@ from odoo.addons.incoespacio_assistant_ai_catalog.models.question_more import (
     SCAN,
 )
 
-MAX_PAIRS = 150  # grupos al agrupar por dos campos (familia × obra)
+MAX_PAIRS = 300  # grupos al agrupar por dos campos (familia × obra)
 
 # Va aparte de incoespacio_assistant_ai_catalog, que está en el tope de líneas.
 #
@@ -40,6 +40,14 @@ class AssistantAIQuestion(models.Model):
             env, que=que, filtros=filtros, agrupar=agrupar, sumar=sumar, **kw
         )
         return self._with_ratios(entry, result)
+
+    def _query(self, env, que, filtros, campos, orden, descendente, limite):
+        # Sin «campos», los de «default» de la entrada si los tiene: los caros de
+        # calcular (p. ej. la desviación de cada obra) solo cuando se piden.
+        default = self._catalog().get(que, {}).get("default")
+        if not campos and default:
+            campos = list(default)
+        return super()._query(env, que, filtros, campos, orden, descendente, limite)
 
     # «ratios» de la entrada: {nombre: (numerador, denominador, factor)}. Si se
     # suma el numerador, se suma también el denominador y cada grupo trae el

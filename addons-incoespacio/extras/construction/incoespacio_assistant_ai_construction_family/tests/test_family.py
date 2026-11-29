@@ -268,3 +268,13 @@ class TestFamily(TransactionCase):
         self.assertIn("avance", fields_)
         # Sin nada ejecutado no hay % de desviación (no divide entre cero).
         self.assertEqual(order.assistant_deviation_percent, 0.0)
+        # Sin pedir campos, los de comparar no se calculan (son caros).
+        boss = self.env.ref("base.user_admin")
+        question = self.env["assistant.ai.question"].create(
+            {"user_id": boss.id, "text": "x"}
+        )
+        row = question._run_tool(question._tools(), "consultar", {"que": "obras"})[
+            "result"
+        ]["filas"][0]
+        self.assertIn("margen", row)
+        self.assertNotIn("desviacion_pct", row)
