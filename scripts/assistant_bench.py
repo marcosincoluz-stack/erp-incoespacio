@@ -80,6 +80,12 @@ CASES = [
     ("precios: proveedores de una familia", "consultar",
      {"que": "gastos", "filtros": [f("familia", "contiene", "paviment")],
       "agrupar": "proveedor", "sumar": ["importe"]}),
+    # Proveedores frente al objetivo (docs/asistente-ia-proveedores.md).
+    ("proveedores de una familia vs objetivo", "consultar",
+     {"que": "gastos", "filtros": [f("familia", "contiene", "alban")],
+      "agrupar": "proveedor", "sumar": ["importe"]}),
+    ("proveedores × familia (toda la empresa)", "consultar",
+     {"que": "gastos", "agrupar": "familia,proveedor", "sumar": ["importe"]}),
     ("resumen_obra", "resumen_obra", {"obra": BIG}),
     ("mis_avisos", "mis_avisos", {}),
 ]

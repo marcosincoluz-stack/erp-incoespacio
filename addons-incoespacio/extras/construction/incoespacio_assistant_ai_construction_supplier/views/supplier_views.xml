@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_lines_without_measure" model="ir.ui.view">
+        <field name="name">account.move.line.tree.without.measure</field>
+        <field name="model">account.move.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="date" />
+                <field name="move_id" string="Factura" />
+                <field name="partner_id" string="Proveedor" />
+                <field name="assistant_project_id" string="Obra" />
+                <field name="construction_line_id" string="Partida" />
+                <field name="quantity" />
+                <field name="price_unit" />
+                <field name="balance" string="Importe" sum="Total" />
+            </tree>
+        </field>
+    </record>
+
+    <!-- Cuánto se mete como «1 × importe total»: lo que no sirve para comparar
+         precios por unidad (docs/asistente-ia-proveedores.md, sprint 4). -->
+    <record id="action_lines_without_measure" model="ir.actions.act_window">
+        <field name="name">Líneas de gasto sin medición</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_lines_without_measure" />
+        <field
+      name="domain"
+    >[('parent_state', '=', 'posted'), ('move_id.move_type', 'in', ('in_invoice', 'in_refund')), ('display_type', '=', 'product'), ('construction_line_id', '!=', False), ('assistant_measured', '=', False)]</field>
+    </record>
+
+    <menuitem
+    id="menu_lines_without_measure"
+    name="Líneas de gasto sin medición"
+    parent="incoespacio_assistant.menu_incobot_config"
+    action="action_lines_without_measure"
+    sequence="50"
+    groups="base.group_system"
+  />
+
+    <!-- Obras sin dirección propia: su zona es la del cliente o ninguna
+         (docs/asistente-ia-proveedores.md, sprint 6). -->
+    <record id="view_obras_without_site" model="ir.ui.view">
+        <field name="name">sale.order.tree.without.site</field>
+        <field name="model">sale.order</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree create="0" delete="0">
+                <field name="name" />
+                <field name="project_id" string="Obra" />
+                <field name="partner_id" />
+                <field name="partner_shipping_id" string="Dirección de entrega" />
+                <field name="assistant_city" />
+                <field name="assistant_city_source" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_obras_without_site" model="ir.actions.act_window">
+        <field name="name">Obras sin dirección de obra</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field
+      name="view_ids"
+      eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_obras_without_site')})]"
+    />
+        <field
+      name="domain"
+    >[('project_id', '!=', False), ('state', '!=', 'cancel'), ('assistant_city_source', '!=', 'obra')]</field>
+        <field name="help" type="html">
+            <p>Todas las obras tienen su dirección de obra.</p>
+            <p
+      >Para ponerla: en el presupuesto, «Dirección de entrega» → una dirección del cliente con la ciudad de la obra.</p>
+        </field>
+    </record>
+
+    <menuitem
+    id="menu_obras_without_site"
+    name="Obras sin dirección de obra"
+    parent="incoespacio_assistant.menu_incobot_config"
+    action="action_obras_without_site"
+    sequence="51"
+    groups="base.group_system"
+  />
+</odoo>

@@ -28,7 +28,7 @@ class AssistantAIQuestion(models.Model):
         entry = self._catalog().get(que, {})
         sumar = self._with_ratio_parts(entry, sumar)
         try:
-            self._check_required(que, filtros, agrupar)
+            self._check_required(que, filtros, agrupar, kw.get("orden"))
             if self._needs_calc(env, que, agrupar, sumar, filtros):
                 result = self._grouped_calc(
                     env, que, filtros, agrupar, sumar, kw.get("limite", 20)
@@ -49,13 +49,13 @@ class AssistantAIQuestion(models.Model):
             campos = list(default)
         return super()._query(env, que, filtros, campos, orden, descendente, limite)
 
-    # «ratios» de la entrada: {nombre: (numerador, denominador, factor)}. Si se
+    # «ratios» de la entrada: {nombre: (numerador, denominador, factor[, suma])}. Si se
     # suma el numerador, se suma también el denominador y cada grupo trae el
     # cociente, calculado aquí para que la IA no tenga que dividir.
     @staticmethod
     def _with_ratio_parts(entry, sumar):
         sums = [s for s in sumar or [] if isinstance(s, str)]
-        for num, den, _factor in entry.get("ratios", {}).values():
+        for num, den, *_rest in entry.get("ratios", {}).values():
             if num in sums and den not in sums:
                 sums.append(den)
         return sums
@@ -66,12 +66,13 @@ class AssistantAIQuestion(models.Model):
         if not ratios or not isinstance(result, dict):
             return result
         for row in result.get("grupos", []) + [result.get("sumas") or {}]:
-            for name, (num, den, factor) in ratios.items():
+            for name, (num, den, factor, *offset) in ratios.items():
                 values = row.get(num), row.get(den)
-                if all(isinstance(v, (int, float)) for v in values):
-                    row[name] = (
-                        round(values[0] / values[1] * factor, 2) if values[1] else None
-                    )
+                if all(isinstance(v, (int, float)) for v in values) and values[1]:
+                    ratio = values[0] / values[1] * factor + sum(offset)
+                    row[name] = round(ratio, 2)
+                elif all(isinstance(v, (int, float)) for v in values):
+                    row[name] = None
         return result
 
     # Filtrar por un texto calculado (p. ej. el capítulo de una partida): se lee
@@ -87,6 +88,14 @@ class AssistantAIQuestion(models.Model):
     def _condition(self, env, Model, known, item):
         # Texto con «=»: sin distinguir mayúsculas, como al recorrer (aquí por el
         # tope de líneas de incoespacio_assistant_ai_catalog).
+        item = item if isinstance(item, dict) else {}
+        field = Model._fields.get(known.get(item.get("campo"), ("",))[0])
+        if field and _kind(field) == "relacion" and item.get("operador") == "!=":
+            # La IA escribe «!= vacio» para «que tenga»: se entiende igual.
+            value = str(item.get("valor", "")).strip()
+            if value.lower() in ("", "vacio", "vacío", "false", "none", "ninguno"):
+                return (field.name, "!=", False)
+            return (field.name, "not ilike", value[:100])
         name, op, value = super()._condition(env, Model, known, item)
         if op == "=" and _kind(Model._fields[name]) == "texto":
             escaped = str(value).replace("%", r"\%").replace("_", r"\_")
@@ -99,16 +108,19 @@ class AssistantAIQuestion(models.Model):
             return text == wanted if op[1] == "=" else wanted in text
         return super()._holds(value, op, wanted)
 
-    def _check_required(self, que, filtros, agrupar=""):
+    def _check_required(self, que, filtros, agrupar="", orden=""):
         needed = self._catalog().get(que, {}).get("requires")
-        if not needed:
+        # Ordenar en todas las obras («la partida que mejor va») también vale:
+        # lo frena el tope de lo que se recorre («scan»).
+        if not needed or orden:
             return
         used = {i.get("campo") for i in filtros or [] if isinstance(i, dict)}
         # Agrupar por uno de ellos también vale («por familia» en todas las obras).
         used |= {self._labels(agrupar)[0]} if agrupar else set()
         if not used & set(needed):
             raise CatalogError(
-                "Para consultar %s filtra por %s." % (que, " o ".join(needed))
+                "Para consultar %s filtra o agrupa por %s, u ordena por un campo."
+                % (que, " o ".join(needed))
             )
 
     def _needs_calc(self, env, que, agrupar, sumar, filtros=None):
@@ -160,11 +172,14 @@ class AssistantAIQuestion(models.Model):
             )
         group_fields = [known[label][0] for label in labels]
         names = [known[n][0] for n in sums] + [n for n, _o, _v in later]
+        # «distinct» de la entrada: {etiqueta: campo}. Cada grupo trae cuántos
+        # distintos hay (p. ej. obras y partidas detrás de un proveedor).
+        distinct = entry.get("distinct", {})
         rows = self._rows(
             env,
             entry["model"],
             domain,
-            names + group_fields,
+            names + group_fields + list(distinct.values()),
             entry.get("order"),
             scan,
             scan,
@@ -177,9 +192,14 @@ class AssistantAIQuestion(models.Model):
             key = tuple(row.get(f) for f in group_fields)
             group = groups.setdefault(key, dict.fromkeys(sums, 0.0) | {"cantidad": 0})
             group["cantidad"] += 1
+            for label, fname in distinct.items():
+                group.setdefault(label, set()).add(row.get(fname) or None)
             for name in sums:
                 value = row.get(known[name][0])
                 group[name] += value if isinstance(value, (int, float)) else 0.0
+        for group in groups.values():
+            for label in distinct:
+                group[label] = len(group.get(label, set()) - {None})
         if not labels:
             totals = groups.get((), dict.fromkeys(sums, 0.0))
             return {
@@ -188,11 +208,22 @@ class AssistantAIQuestion(models.Model):
                 "sumas": {n: totals.get(n, 0.0) for n in sums},
             }
         if len(labels) > 1:
-            # Por dos campos: todos los pares en orden, hasta MAX_PAIRS.
-            ordered, top = (
-                sorted(groups.items(), key=lambda kv: [str(k) for k in kv[0]]),
-                MAX_PAIRS,
-            )
+            # Por dos campos, hasta MAX_PAIRS: si sobran, los más grandes (en
+            # valor absoluto: lo que más va bien o mal) de CADA valor del primero,
+            # para que no se quede fuera ninguna familia.
+            first = sums[0] if sums else "cantidad"
+            by_first = {}
+            for key, values in sorted(
+                groups.items(), key=lambda kv: abs(kv[1][first]), reverse=True
+            ):
+                by_first.setdefault(key[0], []).append((key, values))
+            per = max(5, MAX_PAIRS // max(1, len(by_first)))
+            ordered = [
+                pair
+                for name in sorted(by_first, key=str)
+                for pair in sorted(by_first[name][:per], key=lambda kv: str(kv[0]))
+            ]
+            top = MAX_PAIRS
         else:
             first = sums[0] if sums else "cantidad"
             ordered = sorted(groups.items(), key=lambda kv: kv[1][first], reverse=True)
@@ -209,10 +240,28 @@ class AssistantAIQuestion(models.Model):
             }
             for key, values in ordered[:top]
         ]
-        return {
+        result = {
             "que": que,
             "agrupado_por": agrupar,
             "total": len(rows),
             "total_grupos": len(groups),
             "grupos": out,
         }
+        if len(labels) > 1 and sums:
+            # «¿En cuántas obras de cuántas…?» ya contado: por cada valor del
+            # primer campo, cuántos del segundo hay y en cuántos la primera suma
+            # es negativa (p. ej. obras con sobrecoste de cada familia).
+            summary = {}
+            for key, values in groups.items():
+                row = summary.setdefault(key[0], {"total": 0, "negativos": 0})
+                row["total"] += 1
+                row["negativos"] += values[sums[0]] < 0
+            result["resumen"] = [
+                {
+                    labels[0]: name or "(sin %s)" % labels[0],
+                    labels[1] + "s": row["total"],
+                    "con %s negativa" % sums[0]: row["negativos"],
+                }
+                for name, row in sorted(summary.items(), key=lambda kv: str(kv[0]))
+            ]
+        return result
