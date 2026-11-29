@@ -95,12 +95,28 @@ COMPARE = [
     # que más se desvían en % de las obras de prueba.
     (elena, "¿Qué obras se están desviando más?", [T("Local Calle Luna"), T("Vivienda Olivo")]),
 ]
-if os.environ.get("EVAL_SOLO") == "comparar":
+# Proveedores (docs/asistente-ia-proveedores.md), sobre los de
+# scripts/assistant_demo_compare.py. Con EVAL_SOLO=proveedores, solo estas.
+best = max(partidas, key=lambda l: l.amount_cost_deviation)
+best_bills = E["account.move.line"].search([("construction_line_id", "=", best.id), ("parent_state", "=", "posted")])
+best_vendor = max(best_bills, key=lambda l: l.price_subtotal).partner_id.name.replace("[CMP] ", "").replace("[DEMO] ", "") if best_bills else "?"
+PROVEEDORES = [
+    (elena, "¿Quién es nuestro peor proveedor de albañilería?", [T("Obras Rápidas Sur")]),
+    (elena, "¿Cuál es el mejor proveedor de climatización?", [T("Clima Levante")]),
+    (elena, "¿Qué proveedor de climatización nos sale peor?", [T("Climatizaciones Exprés")]),
+    (elena, "¿Con qué proveedor de pavimento nos va mejor?", [T("Pavimentos Sur")]),
+    (elena, "¿En qué partida vamos mejor en todas las obras y qué proveedor la hizo?", [T(best_vendor)]),
+    # De varios pasos: que lo haga, no que lo ofrezca, y sin mezclar conceptos.
+    (elena, "Quiero ver los proveedores buenos: ¿en qué especialidad vamos mejor y quién es su mejor proveedor?", [NO("te interesa"), NO("quieres que"), NO("margen/desviaci"), NO("no lo puedo")]),
+]
+if os.environ.get("EVAL_SOLO") == "proveedores":
+    CASES = PROVEEDORES
+elif os.environ.get("EVAL_SOLO") == "comparar":
     CASES = COMPARE
 elif os.environ.get("EVAL_SOLO"):  # un trozo del texto de las preguntas
-    CASES = [c for c in CASES + COMPARE if os.environ["EVAL_SOLO"] in c[1]]
+    CASES = [c for c in CASES + COMPARE + PROVEEDORES if os.environ["EVAL_SOLO"] in c[1]]
 else:
-    CASES += COMPARE
+    CASES += COMPARE + PROVEEDORES
 
 def plain(s):
     return "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))

@@ -12,6 +12,8 @@
 # preparadas a propósito:
 #   - albañilería: se desvía en 4 de las 5 obras que la tienen;
 #   - pavimento: «Pavimentos Norte» cobra un 25 % más por m² que «Pavimentos Sur»;
+#   - en cada familia, un proveedor bueno, uno normal y uno malo (este
+#     factura «1 × importe total»), y uno con una sola obra;
 #   - climatización: bien en locales, mal en viviendas;
 #   - «Local Calle Luna» tiene el mismo presupuesto que «Local Calle Sol» y va peor;
 #   - un capítulo que no es de ninguna familia de partida (hostelería) y otro
@@ -66,9 +68,31 @@ FAMILIES = {
         ("Fregadero industrial de dos senos", "ud", 1, 890.0),
     ]),
 }
-VENDORS = {"alba": "Albañiles Reunidos", "clima": "Clima Levante", "elec": "Electricidad Turia",
-           "font": "Fontaneria Turia", "pint": "Pinturas Mediterraneo",
-           "mix": "Pinturas Mediterraneo", "host": "Hosteleria Equip"}
+# Proveedores de cada familia (docs/asistente-ia-proveedores.md): el bueno
+# trabaja donde la partida va por debajo del objetivo, el normal cerca y el
+# malo donde se desvía. El malo factura «1 × importe total», sin medición.
+SUPPLIERS = {
+    "alba": ("Albañiles Reunidos", "Construcciones Ferrer", "Obras Rápidas Sur"),
+    "clima": ("Clima Levante", "Frío Industrial Turia", "Climatizaciones Exprés"),
+    "elec": ("Electricidad Turia", "Instalaciones Voltio", "Electro Barato"),
+    "font": ("Fontanería Turia", "Fontanería Turia", "Fontanería Turia"),
+    "pint": ("Pinturas Mediterráneo", "Pinturas Mediterráneo", "Pinturas Mediterráneo"),
+    "mix": ("Pinturas Mediterráneo", "Pinturas Mediterráneo", "Pinturas Mediterráneo"),
+    "host": ("Hostelería Equip", "Hostelería Equip", "Hostelería Equip"),
+}
+# Proveedor que solo trabaja en una obra (pocos datos para fiarse).
+ONLY_ONE = {("Vivienda Fuente", "font"): "Fontanería Única"}
+
+
+def supplier(name, fam, factor):
+    if (name, fam) in ONLY_ONE:
+        return ONLY_ONE[(name, fam)], False
+    good, normal, bad = SUPPLIERS[fam]
+    if factor < 0.97:
+        return good, False
+    if factor < 1.18:
+        return normal, False
+    return bad, True  # sin medición
 PAV_VENDORS = [("Pavimentos Norte", 1.25), ("Pavimentos Sur", 1.0)]
 # Obra, tipo, {familia: coste real / objetivo}
 OBRAS = [
@@ -177,7 +201,10 @@ def load(number, name, factors, client, jefes, product):
             # Más material del previsto (el factor) al precio de cada proveedor.
             vendor, qty, price = pav_vendor, done * factors[fam], line.price_planned * pav_price
         else:
-            vendor, qty, price = VENDORS[fam], done, line.price_planned * factors[fam]
+            vendor, lump = supplier(order.project_id.name, fam, factors[fam])
+            qty, price = done, line.price_planned * factors[fam]
+            if lump:
+                qty, price = 1, qty * price
         by_vendor.setdefault(vendor, []).append((0, 0, {
             "product_id": product.id, "name": line.name[:60],
             "quantity": round(qty, 2), "price_unit": round(price, 2),

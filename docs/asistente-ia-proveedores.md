@@ -1,0 +1,190 @@
+# IncoBot: los proveedores que más nos hacen ganar
+
+Plan 4, después de rendimiento, comparar entre obras y aviso de desviación. Se
+hace en la rama `feat-incobot-proveedores`. Los gráficos se descartan por ahora.
+
+## Qué queremos poder preguntar
+
+- «¿En qué partidas vamos mejor en todas las obras, y qué proveedor hay detrás?»
+- «¿Quién es nuestro mejor proveedor de albañilería?», «¿y el peor de
+  climatización?»
+- «¿Qué proveedores nos cobran por debajo del objetivo?»
+- «¿Con qué proveedor de pavimento nos va mejor, por obra?»
+- Más adelante: «¿quién es el mejor fontanero en la zona de Valencia?»
+
+Es para decidir a quién comprar y a quién pedir presupuesto primero.
+
+## Cómo se mide «buen proveedor»
+
+**Lo que no sirve:** el precio por unidad del proveedor frente al precio
+objetivo de la partida. En la demo esa relación va de 0,19 a 225 veces, porque
+muchas facturas se meten como «1 × importe total», sin la medición real. Con
+esas facturas, el precio por unidad no significa nada.
+
+**Medida principal: lo que cobra frente al objetivo de lo que hizo.** En cada
+partida, el coste objetivo de lo ejecutado se reparte entre sus proveedores
+según lo que ha facturado cada uno. Su resultado es lo que cobró menos esa
+parte del objetivo:
+
+> Tabique, objetivo ejecutado 1.000 €. Facturan Albañiles Reunidos 600 € y
+> Construcciones X 500 €. Al primero le tocan 545 € de objetivo y al segundo
+> 455 €. Los dos van un 10 % por encima del objetivo en esa partida.
+
+Sumado en todas sus partidas y obras sale «nos cobra un 8 % por debajo del
+objetivo en 9 obras». Funciona aunque la factura no traiga medición, y usa los
+mismos datos que la pestaña Márgenes.
+
+**Límite que hay que decir siempre:** mide cómo van las partidas donde trabaja
+el proveedor, no solo su precio. Si se gastó más material por un error de
+medición del presupuesto, también cuenta. Por eso la IA tiene que decir con
+cuántas obras y partidas compara, y avisar con pocos datos.
+
+**Medida secundaria, cuando hay medición real:** su precio por unidad frente al
+precio objetivo de la partida. Solo con las líneas cuya cantidad tenga sentido
+(la regla, en el sprint 4), y con la misma unidad.
+
+## Seguridad
+
+No cambia: todo por el catálogo, en solo lectura y con los permisos de quien
+pregunta. Los importes, el objetivo de cada proveedor y su % solo los ve quien
+tiene Facturación, también agregados.
+
+## Sprints
+
+### Sprint 1 — Datos de prueba y preguntas
+
+- Ampliar `scripts/assistant_demo_compare.py`: en cada familia, dos o tres
+  proveedores con un comportamiento fijo en todas sus obras. Por ejemplo, uno un
+  10 % por debajo del objetivo, otro clavado y otro un 20 % por encima, y alguno
+  que trabaja en una sola obra (pocos datos). Facturas con medición real y
+  facturas «1 × total».
+- 6 preguntas nuevas en la batería, con la respuesta calculada en el script.
+- Pasada de partida para ver qué contesta hoy.
+
+### Resultado (2026-11-29)
+
+- **Datos:** en `scripts/assistant_demo_compare.py`, cada familia tiene ahora un
+  proveedor bueno, uno normal y uno malo, según cómo va la partida donde
+  trabajan. El malo factura «1 × importe total», sin medición. Hay también uno
+  con una sola obra (Fontanería Única).
+- **Ranking esperado con la medida principal** (calculado aparte, solo leyendo):
+  - Albañilería: Obras Rápidas Sur +28,8 % (4 obras), el peor.
+  - Climatización: Clima Levante −10 % (4 obras), el mejor; Climatizaciones
+    Exprés +25 % (4 obras), el peor.
+  - Pavimentos: Pavimentos Sur −5 % frente a Pavimentos Norte +29 %.
+
+  Los proveedores de las obras de demo antiguas («[DEMO] Saltoki»…) salen
+  repartidos por varias familias, porque esas obras se generaron con un
+  proveedor cualquiera por partida. Las preguntas usan los casos claros.
+- **Batería:** 6 preguntas nuevas (`EVAL_SOLO=proveedores`).
+- **Punto de partida: 5/6 y 4/6**, pero caro: entre 3 y 8 consultas por pregunta
+  y hasta 0,026 €.
+  - «¿Quién es nuestro peor proveedor de albañilería?» se queda sin consultas
+    en las dos pasadas: hoy no tiene forma de medir al proveedor frente al
+    objetivo.
+  - «¿En qué partida vamos mejor y qué proveedor la hizo?»: una vez confunde
+    partida con especialidad y da un proveedor que no es.
+  - Las que aciertan lo hacen con el precio medio y las familias que ya hay,
+    pero dando muchas vueltas.
+
+### Sprint 2 — Respuestas claras y que haga lo que se le pide
+
+Visto en una respuesta real (2026-11-29), a «¿en qué partidas vamos mejor? para
+ver los proveedores buenos»:
+
+> La especialidad que mejor va es \*\*Climatización\*\*, con un \*\*73,86 % de
+> margen/desviación positiva\*\*… Si quieres identificar proveedores concretos,
+> podemos agrupar los gastos por proveedor. ¿Te interesa mirar alguna
+> especialidad en concreto?
+
+Tres problemas:
+
+1. **Las negritas salen con asteriscos.** Gemini escribe Markdown
+   (`**texto**`) aunque se le pida texto normal, y el chat lo enseña tal cual.
+   Arreglo: al pasar la respuesta al chat, el código convierte `**texto**` en
+   negrita de verdad (después de escapar el texto, así que la IA sigue sin
+   poder meter HTML). También las listas con «- ». La regla del prompt cambia a
+   «puedes usar \*\*negrita\*\* para lo importante».
+2. **Ofrece en vez de hacer.** Se le pidió ver los proveedores buenos y acabó
+   preguntando «¿te interesa…?», cuando podía consultarlo. Regla nueva: si la
+   pregunta se puede contestar con las herramientas, se consulta y se contesta.
+   Solo se pregunta de vuelta si de verdad falta un dato (qué obra, qué
+   fechas).
+3. **Mezcla conceptos:** «margen/desviación». Son cosas distintas: margen =
+   certificado − coste; desviación = objetivo ejecutado − coste. La ayuda del
+   catálogo ya lo dice; se refuerza en el prompt, y la batería comprueba que no
+   salga «margen/desviación».
+
+Tests: el formato (negrita, listas, y que un `<b>` escrito por la IA sale
+escapado) y 2 preguntas en la batería que piden algo de varios pasos (sin
+«¿te interesa…?» al final).
+
+### Sprint 3 — El objetivo de cada línea de gasto
+
+- En cada línea de factura de proveedor imputada a una partida, guardar su
+  **objetivo repartido**: el objetivo ejecutado de la partida × (lo facturado
+  en esa línea ÷ todo lo facturado en la partida). Guardado en la base de
+  datos, para sumarlo y agruparlo rápido. Se recalcula al certificar, al
+  imputar o al cambiar facturas.
+- Las rectificativas restan, también del objetivo.
+- En `gastos`, campos nuevos: `objetivo` y `resultado` (importe − objetivo),
+  y el cociente `vs_objetivo_pct` calculado por el código al agrupar (como el
+  precio medio). Solo con Facturación.
+- Las líneas sin partida no cuentan (no tienen objetivo); se dice.
+
+### Sprint 4 — Calidad del dato
+
+- **Medición real o no:** la línea tiene medición real si su cantidad es mayor
+  que 1 o si su precio por unidad está entre 0,3 y 3 veces el objetivo de la
+  partida. Las demás no cuentan para el precio por unidad, pero sí para la
+  medida principal.
+- **Pocos datos:** cada grupo trae cuántas obras y cuántas partidas hay
+  detrás (`obras`, `partidas`), contadas por el código. La ayuda dice que con
+  menos de 3 obras se avise.
+- Lista para administradores, «Líneas de gasto sin medición», para ver cuántas
+  facturas se meten como «1 × total». Así sabemos cuánto podemos fiarnos del
+  precio por unidad.
+
+### Sprint 5 — Ranking y preguntas
+
+- Ayuda de `gastos`: para «el mejor proveedor de una especialidad», filtrar por
+  familia y agrupar por proveedor sumando importe y objetivo: trae
+  `vs_objetivo_pct`, obras y partidas. Para todas las especialidades a la vez,
+  agrupar por «familia,proveedor».
+- «¿En qué partidas vamos mejor?» ya funciona con `partidas` ordenadas por
+  desviación. Se le enseña a la IA a seguir con «¿y qué proveedor hay detrás?»
+  en `gastos`, filtrando por esa partida.
+- Lo mismo con `compras_partidas` (lo pedido), para ver proveedores con pedidos
+  aún sin facturar.
+
+### Sprint 6 — Zona geográfica (necesita una decisión tuya)
+
+Hoy las obras no tienen dirección ni zona. Opciones:
+
+1. **Un campo «Zona» en la obra**, con una lista que defines tú (Valencia
+   ciudad, Área metropolitana, Castellón…). Es lo más fiable para comparar.
+2. **La ciudad del cliente:** sale sola, pero el cliente no tiene por qué estar
+   donde está la obra.
+3. **La dirección de la obra** (calle, ciudad, provincia) y agrupar por ciudad o
+   provincia: más trabajo de meter datos.
+
+Propuesta: la 1, con la ciudad de la obra opcional. Se decide al llegar aquí.
+
+### Sprint 7 — Cerrar
+
+- Batería completa (las de siempre, comparar, desviación y proveedores), dos
+  pasadas.
+- Medir con los datos de volumen: objetivo repartido de 5.000 líneas de gasto y
+  ranking de proveedores en toda la empresa.
+- Página de wiki «Mejores proveedores», CI completa y documentación de
+  producción.
+
+## Riesgos
+
+- **Imputación mal hecha:** si una factura va a la partida equivocada, el
+  proveedor sale mejor o peor de lo que es. Las correcciones se reflejan solas.
+  La IA dice de cuántas partidas sale cada cifra.
+- **Proveedores con pocas obras:** un proveedor con una sola obra puede salir el
+  «mejor» por casualidad. Se cuenta y se avisa.
+- **Partidas con objetivo 0:** no tienen objetivo, así que no cuentan para el
+  ranking.
