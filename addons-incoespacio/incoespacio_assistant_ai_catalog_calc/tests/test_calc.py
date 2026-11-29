@@ -53,7 +53,10 @@ class TestCatalogCalc(TransactionCase):
 
     def test_entry_asks_for_its_required_filter(self):
         reply = self._ask(que="contactos")
-        self.assertEqual(reply["error"], "Para consultar contactos filtra por ciudad.")
+        self.assertEqual(
+            reply["error"],
+            "Para consultar contactos filtra o agrupa por ciudad, u ordena por un campo.",
+        )
         city = [{"campo": "ciudad", "operador": "=", "valor": "Sevilla"}]
         self.assertEqual(self._ask(que="contactos", filtros=city)["total"], 2)
         # Lo guardado en la base de datos sigue por el camino de siempre.

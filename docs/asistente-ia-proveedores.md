@@ -231,6 +231,23 @@ líneas.
 - Lo mismo con `compras_partidas` (lo pedido), para ver proveedores con pedidos
   aún sin facturar.
 
+### Resultado (2026-11-29)
+
+- **Partida y especialidad no son lo mismo:** la ayuda de partidas lo explica y
+  dice cómo contestar «¿qué partida va mejor?»: partidas sin agrupar, ordenadas
+  por desviación, nombrando la partida y su obra. Después, el proveedor, en
+  gastos con esa obra y esa partida.
+- **Ordenar ya basta** para consultar partidas, gastos y compras sin filtrar por
+  obra: «la partida que mejor va en todas las obras». Lo frena el tope de lo que
+  se recorre.
+- **Ranking de todas las especialidades:** agrupar gastos por
+  «familia,proveedor». Pregunta nueva en la batería: «Dime el mejor proveedor de
+  cada especialidad».
+- **Batería de proveedores: 7/7 en las dos pasadas.** Las de un proveedor, en 1
+  consulta (0,0036 €). «¿Qué partida va mejor y quién la hizo?», en 4.
+- 1 test nuevo (ordenar partidas de todas las obras sin filtrar) y 2 ajustados
+  al mensaje nuevo; pasan los 32.
+
 ### Sprint 6 — Zona geográfica (necesita una decisión tuya)
 
 Hoy las obras no tienen dirección ni zona. Opciones:

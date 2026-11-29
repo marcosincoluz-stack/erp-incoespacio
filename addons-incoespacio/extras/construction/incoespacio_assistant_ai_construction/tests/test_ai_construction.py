@@ -315,7 +315,7 @@ class TestAIConstruction(TransactionCase):
 
     def test_partidas_need_a_filter(self):
         reply = self._run(self._accountant(), "consultar", que="partidas")
-        self.assertIn("filtra por obra", reply["error"])
+        self.assertIn("filtra o agrupa por obra", reply["error"])
 
     def test_partidas_by_chapter_and_worst_first(self):
         self._obra_con_capitulos()
@@ -507,3 +507,19 @@ class TestAIConstruction(TransactionCase):
         self.assertAlmostEqual(a["objetivo_ejecutado"], 600)
         self.assertEqual(a["desviacion_pct"], -25.0)
         self.assertIsNone(rows[("Capítulo B", "Nave Capítulos")]["desviacion_pct"])
+
+    def test_partidas_can_be_ranked_across_obras(self):
+        # «¿Qué partida va peor en todas las obras?»: ordenar vale sin filtrar.
+        self._obra_con_capitulos()
+        worst = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            campos=["descripcion", "obra", "desviacion"],
+            orden="desviacion",
+            descendente=False,
+            limite=1,
+        )["result"]["filas"][0]
+        self.assertEqual(
+            (worst["descripcion"], worst["obra"]), ("Tabique", "Nave Capítulos")
+        )

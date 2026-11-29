@@ -28,7 +28,7 @@ class AssistantAIQuestion(models.Model):
         entry = self._catalog().get(que, {})
         sumar = self._with_ratio_parts(entry, sumar)
         try:
-            self._check_required(que, filtros, agrupar)
+            self._check_required(que, filtros, agrupar, kw.get("orden"))
             if self._needs_calc(env, que, agrupar, sumar, filtros):
                 result = self._grouped_calc(
                     env, que, filtros, agrupar, sumar, kw.get("limite", 20)
@@ -100,16 +100,19 @@ class AssistantAIQuestion(models.Model):
             return text == wanted if op[1] == "=" else wanted in text
         return super()._holds(value, op, wanted)
 
-    def _check_required(self, que, filtros, agrupar=""):
+    def _check_required(self, que, filtros, agrupar="", orden=""):
         needed = self._catalog().get(que, {}).get("requires")
-        if not needed:
+        # Ordenar en todas las obras («la partida que mejor va») también vale:
+        # lo frena el tope de lo que se recorre («scan»).
+        if not needed or orden:
             return
         used = {i.get("campo") for i in filtros or [] if isinstance(i, dict)}
         # Agrupar por uno de ellos también vale («por familia» en todas las obras).
         used |= {self._labels(agrupar)[0]} if agrupar else set()
         if not used & set(needed):
             raise CatalogError(
-                "Para consultar %s filtra por %s." % (que, " o ".join(needed))
+                "Para consultar %s filtra o agrupa por %s, u ordena por un campo."
+                % (que, " o ".join(needed))
             )
 
     def _needs_calc(self, env, que, agrupar, sumar, filtros=None):
