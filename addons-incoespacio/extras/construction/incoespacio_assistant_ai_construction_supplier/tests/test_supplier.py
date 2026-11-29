@@ -105,6 +105,51 @@ class TestSupplier(TransactionCase):
         self.assertAlmostEqual(rows["Proveedor Bueno"]["objetivo"], 200)
         self.assertAlmostEqual(rows["Proveedor Caro"]["objetivo"], 600)
         self.assertEqual(rows["Proveedor Bueno"]["vs_objetivo_pct"], 50.0)
+        # Cuántas obras y partidas hay detrás de cada uno (sprint 4).
+        self.assertEqual(
+            (rows["Proveedor Caro"]["obras"], rows["Proveedor Caro"]["partidas"]),
+            (1, 2),
+        )
+        self.assertEqual(rows["Proveedor Bueno"]["partidas"], 1)
+
+    def test_measured_lines(self):
+        order, (tabique, _techo) = self._obra()
+        lump = self._bill(order, self.good, tabique, 300)  # 1 × 300 con objetivo 80/ud
+        self.assertFalse(lump.assistant_measured)
+        bill = self.env["account.move"].create(
+            {
+                "move_type": "in_invoice",
+                "partner_id": self.good.id,
+                "invoice_date": "2026-11-20",
+                "project_id": order.project_id.id,
+                "invoice_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": self.product.id,
+                            "name": "Tabique",
+                            "quantity": 5,
+                            "price_unit": 85,
+                            "tax_ids": [(6, 0, [])],
+                            "construction_line_id": tabique.id,
+                        },
+                    )
+                ],
+            }
+        )
+        bill.action_post()
+        self.assertTrue(bill.invoice_line_ids.assistant_measured)
+        reply = self._ask(
+            self.boss,
+            filtros=[
+                {"campo": "con_medicion", "operador": "=", "valor": "si"},
+                {"campo": "proveedor", "operador": "contiene", "valor": "Bueno"},
+            ],
+            agrupar="proveedor",
+            sumar=["importe"],
+        )["result"]
+        self.assertEqual(reply["grupos"][0]["precio_medio"], 85.0)
 
     def test_refunds_subtract(self):
         order, (tabique, _techo) = self._obra()

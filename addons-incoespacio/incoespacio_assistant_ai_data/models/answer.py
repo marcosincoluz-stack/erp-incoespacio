@@ -18,6 +18,8 @@ Más reglas:
   qué fechas).
 - Margen y desviación son cosas distintas: margen = certificado − coste;
   desviación = objetivo ejecutado − coste. No escribas «margen/desviación».
+- No pongas nombres internos de los datos (vs_objetivo_pct, desviacion_pct…):
+  dilo en palabras («un 5 % por debajo del objetivo»).
 """
 
 

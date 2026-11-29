@@ -194,6 +194,31 @@ líneas.
   facturas se meten como «1 × total». Así sabemos cuánto podemos fiarnos del
   precio por unidad.
 
+### Resultado (2026-11-29)
+
+- **Medición real** (`assistant_measured`, guardado en la línea de gasto): la
+  cantidad es mayor que 1, o el precio por unidad está entre 0,3 y 3 veces el
+  objetivo de la partida. En `gastos` aparece como `con_medicion`, y la ayuda
+  dice que para el precio por unidad se filtre por ella. **En la demo, el 57 %
+  de las líneas de gasto no tienen medición** (143 de 250): se meten como «1 ×
+  importe total». Medir por el objetivo, y no por el precio por unidad, era lo
+  correcto.
+- **Obras y partidas detrás de cada grupo:** `distinct` en la entrada del
+  catálogo; `incoespacio_assistant_ai_catalog_calc` cuenta los distintos de
+  cada grupo. En gastos, `obras` y `partidas`.
+- **Pocos datos:** a «¿Quién es el mejor proveedor de fontanería?» contesta
+  «Fontanería Turia, un 5 % por debajo del objetivo, en 4 obras con 8
+  partidas». No elige a uno que va −10 % en una sola obra.
+- **Lista para administradores:** IncoBot → Configuración → Líneas de gasto sin
+  medición.
+- **Regla nueva:** no poner nombres internos de los datos en la respuesta. Se
+  le escapaba «`vs_objetivo_pct: -5`».
+- **Batería de proveedores:** 5/6. Sigue fallando «¿en qué partida vamos mejor y
+  quién la hizo?» (sprint 5).
+- 1 test nuevo (medición real y precio medio solo con ella) y las cuentas de
+  obras y partidas en el del reparto; pasan los 31 de catálogo, obras,
+  familias y proveedores.
+
 ### Sprint 5 — Ranking y preguntas
 
 - Ayuda de `gastos`: para «el mejor proveedor de una especialidad», filtrar por

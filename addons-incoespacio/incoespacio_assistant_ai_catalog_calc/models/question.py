@@ -161,11 +161,14 @@ class AssistantAIQuestion(models.Model):
             )
         group_fields = [known[label][0] for label in labels]
         names = [known[n][0] for n in sums] + [n for n, _o, _v in later]
+        # «distinct» de la entrada: {etiqueta: campo}. Cada grupo trae cuántos
+        # distintos hay (p. ej. obras y partidas detrás de un proveedor).
+        distinct = entry.get("distinct", {})
         rows = self._rows(
             env,
             entry["model"],
             domain,
-            names + group_fields,
+            names + group_fields + list(distinct.values()),
             entry.get("order"),
             scan,
             scan,
@@ -178,9 +181,14 @@ class AssistantAIQuestion(models.Model):
             key = tuple(row.get(f) for f in group_fields)
             group = groups.setdefault(key, dict.fromkeys(sums, 0.0) | {"cantidad": 0})
             group["cantidad"] += 1
+            for label, fname in distinct.items():
+                group.setdefault(label, set()).add(row.get(fname) or None)
             for name in sums:
                 value = row.get(known[name][0])
                 group[name] += value if isinstance(value, (int, float)) else 0.0
+        for group in groups.values():
+            for label in distinct:
+                group[label] = len(group.get(label, set()) - {None})
         if not labels:
             totals = groups.get((), dict.fromkeys(sums, 0.0))
             return {

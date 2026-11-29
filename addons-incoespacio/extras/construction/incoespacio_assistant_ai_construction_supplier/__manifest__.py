@@ -6,6 +6,6 @@
     "author": "Incoespacio",
     "license": "LGPL-3",
     "depends": ["incoespacio_assistant_ai_construction_family"],
-    "data": [],
+    "data": ["views/supplier_views.xml"],
     "installable": True,
 }

@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 # docs/asistente-ia-proveedores.md, sprint 3.
 VENDOR_LINES = [
@@ -21,6 +21,23 @@ class AccountMoveLine(models.Model):
         currency_field="company_currency_id",
         compute="_compute_assistant_objective",
     )
+
+    # Medición real: cantidad mayor que 1, o precio por unidad entre 0,3 y 3
+    # veces el objetivo de la partida. Las «1 × importe total» no la tienen:
+    # valen para el objetivo, no para comparar precios por unidad (sprint 4).
+    assistant_measured = fields.Boolean(
+        string="Con medición", compute="_compute_assistant_measured", store=True
+    )
+
+    @api.depends("quantity", "price_unit", "construction_line_id.price_planned")
+    def _compute_assistant_measured(self):
+        for line in self:
+            planned = line.construction_line_id.price_planned
+            ratio = line.price_unit / planned if planned else 0.0
+            line.assistant_measured = bool(
+                line.construction_line_id
+                and (abs(line.quantity) > 1 or 0.3 <= ratio <= 3)
+            )
 
     def _compute_assistant_objective(self):
         lines = self.filtered(
