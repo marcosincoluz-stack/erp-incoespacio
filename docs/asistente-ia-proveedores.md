@@ -154,6 +154,33 @@ escapado) y 2 preguntas en la batería que piden algo de varios pasos (sin
   precio medio). Solo con Facturación.
 - Las líneas sin partida no cuentan (no tienen objetivo); se dice.
 
+### Resultado (2026-11-29)
+
+Módulo nuevo `incoespacio_assistant_ai_construction_supplier`, añadido a la lista
+de `docs/asistente-produccion.md`. El de familias está lleno: 491 de 500
+líneas.
+
+- **Objetivo de cada línea de gasto** (`assistant_objective`): el objetivo
+  ejecutado de su partida × lo que factura la línea ÷ todo lo facturado en la
+  partida (este total, con sudo, para contar todas las facturas). Se calcula al
+  vuelo, sin guardarlo: no hace falta, porque el objetivo ejecutado cambia al
+  certificar y calculado al vuelo nunca se queda viejo.
+- **`gastos`:** `objetivo` y `vs_objetivo_pct` (importe ÷ objetivo × 100 −
+  100, calculado por el código; los `ratios` admiten ahora un sumando). Si la
+  IA suma el importe, el código suma también el objetivo. Solo con
+  Facturación.
+- **Las rectificativas restan:** `importe` pasa de `price_subtotal`, que en las
+  rectificativas sale en positivo, a `balance`, con signo.
+- **Ayuda:** la medida justa de un proveedor es `vs_objetivo_pct`, no el que más
+  factura ni su precio medio. Mide cómo van sus partidas, no solo su precio, y
+  hay que decirlo.
+- **Batería de proveedores: 5/6 y 6/6**, y en **una sola consulta** y 0,0034 €
+  las de «mejor o peor proveedor de…» (antes, de 3 a 8 consultas y hasta
+  0,017 €). Sigue fallando una de dos veces «¿en qué partida vamos mejor y quién
+  la hizo?», que confunde partida con especialidad (sprint 5).
+- 3 tests: el objetivo se reparte por lo que factura cada uno, las
+  rectificativas restan, y sin Facturación no hay objetivo.
+
 ### Sprint 4 — Calidad del dato
 
 - **Medición real o no:** la línea tiene medición real si su cantidad es mayor

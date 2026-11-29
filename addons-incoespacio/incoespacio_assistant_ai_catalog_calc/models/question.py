@@ -49,13 +49,13 @@ class AssistantAIQuestion(models.Model):
             campos = list(default)
         return super()._query(env, que, filtros, campos, orden, descendente, limite)
 
-    # «ratios» de la entrada: {nombre: (numerador, denominador, factor)}. Si se
+    # «ratios» de la entrada: {nombre: (numerador, denominador, factor[, suma])}. Si se
     # suma el numerador, se suma también el denominador y cada grupo trae el
     # cociente, calculado aquí para que la IA no tenga que dividir.
     @staticmethod
     def _with_ratio_parts(entry, sumar):
         sums = [s for s in sumar or [] if isinstance(s, str)]
-        for num, den, _factor in entry.get("ratios", {}).values():
+        for num, den, *_rest in entry.get("ratios", {}).values():
             if num in sums and den not in sums:
                 sums.append(den)
         return sums
@@ -66,12 +66,13 @@ class AssistantAIQuestion(models.Model):
         if not ratios or not isinstance(result, dict):
             return result
         for row in result.get("grupos", []) + [result.get("sumas") or {}]:
-            for name, (num, den, factor) in ratios.items():
+            for name, (num, den, factor, *offset) in ratios.items():
                 values = row.get(num), row.get(den)
-                if all(isinstance(v, (int, float)) for v in values):
-                    row[name] = (
-                        round(values[0] / values[1] * factor, 2) if values[1] else None
-                    )
+                if all(isinstance(v, (int, float)) for v in values) and values[1]:
+                    ratio = values[0] / values[1] * factor + sum(offset)
+                    row[name] = round(ratio, 2)
+                elif all(isinstance(v, (int, float)) for v in values):
+                    row[name] = None
         return result
 
     # Filtrar por un texto calculado (p. ej. el capítulo de una partida): se lee
