@@ -1,3 +1,4 @@
+import contextlib
 import re
 
 from markupsafe import Markup, escape
@@ -63,13 +64,50 @@ class AssistantAIQuestion(models.Model):
             if name in readable and name in records._fields and not blocked_field(name)
         ]
         found = records.search(domain, order=order, limit=min(limit, cap))
+        values = self._read_all(found, names, env)
         rows = []
         for record in found:
-            row = {name: self._cell(record, name, env) for name in names}
+            row = values[record.id]
             # «_link» no llega a Gemini: _take_links lo quita y lo guarda.
             row.update(id=record.id, _link=[model, record.id, [row.get("name")]])
             rows.append(row)
         return {"total": records.search_count(domain), "filas": rows}
+
+    def _read_all(self, found, names, env):
+        """{id: {campo: valor}} leído de golpe (3.000 partidas: 1,2 s en vez de 4).
+
+        Si algún campo da AccessError, ese campo se lee aparte para todos, y
+        si aun así falla, registro a registro con _cell: solo sale «sin
+        permiso» donde de verdad no se puede ver.
+        """
+        values = {record.id: {} for record in found}
+        if not found or not names:
+            return values
+        # La moneda de los importes, antes y de golpe: si no, al calcular un
+        # importe Odoo la pide línea a línea (2.200 consultas en 3.000 partidas).
+        currencies = {
+            found._fields[name].get_currency_field(found)
+            for name in names
+            if found._fields[name].type == "monetary"
+        }
+        with contextlib.suppress(AccessError):  # solo es para ir más rápido
+            found.fetch([c for c in currencies if c in found._fields])
+        try:
+            batches = [(names, found.read(names))]
+        except AccessError:
+            batches = []
+            for name in names:
+                try:
+                    batches.append(([name], found.read([name])))
+                except AccessError:
+                    for record in found:
+                        values[record.id][name] = self._cell(record, name, env)
+        for fieldnames, rows in batches:
+            for row in rows:
+                for name in fieldnames:
+                    field = found._fields[name]
+                    values[row["id"]][name] = self._plain(field, row[name], env)
+        return values
 
     def _take_links(self, reply):
         links = super()._take_links(reply)
