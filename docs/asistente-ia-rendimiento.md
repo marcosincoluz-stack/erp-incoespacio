@@ -195,6 +195,27 @@ Según lo que salga en el sprint 1. Lo previsto:
   filtro «Lentas (> 15 s)». Así vemos en producción si algo empeora, sin
   esperar a que se quejen.
 
+### Resultado (2026-11-29)
+
+Módulo nuevo `incoespacio_assistant_ai_limits`: se instala solo con el de
+valoraciones y va añadido a la lista de `docs/asistente-produccion.md`.
+
+- **Pregunta:** pasados 60 s, Gemini ya no puede pedir más consultas y
+  contesta con lo que tiene. Cada llamada a Gemini espera como mucho 30 s
+  (antes, 60).
+- **Herramienta:** no se puede cortar a mitad sin riesgo, así que la protegen
+  los topes de lo que se recorre (3.000–5.000 líneas, que ya caben en 1,3 s),
+  y cada consulta SQL tiene un máximo de 5 s.
+- **Cron:** guarda cada respuesta en cuanto la tiene y, si lleva más de 90 s,
+  deja el resto para otra vuelta. Además arregla un riesgo que no estaba en el
+  plan: en producción Odoo corta un proceso que gasta más de 60 s de CPU
+  (`limit_time_cpu`). Antes se perdía todo lo contestado en esa vuelta y la
+  misma pregunta lo volvía a tumbar en la siguiente.
+- **Vigilancia:** cada pregunta guarda su tiempo total y la consulta más lenta.
+  En «Preguntas a la IA» hay columna de tiempo y el filtro «Lentas (más de
+  15 s)».
+- 3 tests nuevos; pasan los 74 de IncoBot IA.
+
 ## Sprint 5 — Cerrar
 
 - Repetir la tabla del sprint 1 con los mismos datos: antes y después.

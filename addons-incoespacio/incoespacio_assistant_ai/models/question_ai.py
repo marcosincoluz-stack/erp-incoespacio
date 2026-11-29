@@ -20,7 +20,7 @@ _logger = logging.getLogger(__name__)
 
 MAX_ROUNDS = 8  # margen para investigar (preguntas de análisis)
 HISTORY = 3
-TIMEOUT = 60
+TIMEOUT = 30  # cada llamada a Gemini; la pregunta entera, en _limits
 TOOL_TIMEOUT_MS = 5000
 # € por millón de tokens (entrada, salida), de la página de precios de Google
 # (2026-11-27). Están en $: contarlos como € deja el coste algo por encima del

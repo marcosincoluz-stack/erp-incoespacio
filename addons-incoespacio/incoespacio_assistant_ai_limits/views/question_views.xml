@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_assistant_ai_question_tree_limits" model="ir.ui.view">
+        <field name="name">assistant.ai.question.tree.limits</field>
+        <field name="model">assistant.ai.question</field>
+        <field name="inherit_id" ref="incoespacio_assistant_ai.view_assistant_ai_question_tree" />
+        <field name="arch" type="xml">
+            <field name="state" position="after">
+                <field name="duration" optional="show" />
+                <field name="slowest_tool" optional="hide" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_assistant_ai_question_form_limits" model="ir.ui.view">
+        <field name="name">assistant.ai.question.form.limits</field>
+        <field name="model">assistant.ai.question</field>
+        <field name="inherit_id" ref="incoespacio_assistant_ai.view_assistant_ai_question_form" />
+        <field name="arch" type="xml">
+            <field name="cost" position="after">
+                <field name="duration" />
+                <field name="slowest_tool" invisible="not slowest_tool" />
+                <field name="slowest_tool_seconds" invisible="not slowest_tool" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_assistant_ai_question_search_limits" model="ir.ui.view">
+        <field name="name">assistant.ai.question.search.limits</field>
+        <field name="model">assistant.ai.question</field>
+        <field name="inherit_id" ref="incoespacio_assistant_ai_feedback.view_assistant_ai_question_search" />
+        <field name="arch" type="xml">
+            <filter name="errors" position="after">
+                <filter name="slow" string="Lentas (más de 15 s)" domain="[('duration', '>', 15)]" />
+            </filter>
+        </field>
+    </record>
+</odoo>
