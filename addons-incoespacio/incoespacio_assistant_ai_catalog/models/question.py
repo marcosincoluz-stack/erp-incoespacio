@@ -279,8 +279,6 @@ class AssistantAIQuestion(models.Model):
             return (name, "=" if value.lower() in YES else "!=", False)
         if op == "contiene" or kind == "relacion":
             return (name, "ilike", value)
-        if kind == "texto" and op == "=":  # sin distinguir mayúsculas
-            return (name, "=ilike", value.replace("%", r"\%").replace("_", r"\_"))
         if kind == "fecha":
             try:
                 value = fields.Date.to_string(fields.Date.to_date(value))
