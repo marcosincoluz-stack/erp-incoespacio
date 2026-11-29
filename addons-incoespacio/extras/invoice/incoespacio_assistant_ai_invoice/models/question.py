@@ -65,8 +65,14 @@ PAYMENTS = {
 # Sin NIF, cuentas, correo, teléfono ni dirección: solo lo necesario.
 PARTNERS = {
     "model": "res.partner",
-    "help": "Clientes y proveedores (empresas o personas con las que hay tratos).",
+    "help": (
+        "Clientes y proveedores (empresas o personas con las que hay tratos). "
+        "Para «quién nos debe más» o «a quién debemos más» también sirve "
+        "facturas publicadas agrupadas por empresa sumando pendiente."
+    ),
     "domain": ["|", ("customer_rank", ">", 0), ("supplier_rank", ">", 0)],
+    # El saldo es calculado (una consulta para todos): se pueden ordenar más.
+    "scan": 2000,
     "order": "name",
     "labels": ["name"],
     "fields": {

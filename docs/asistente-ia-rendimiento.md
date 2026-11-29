@@ -163,6 +163,26 @@ Según lo que salga en el sprint 1. Lo previsto:
 - Si un «scan» se queda corto con datos reales, se sube, pero solo si la tabla
   dice que cabe en el tiempo.
 
+### Resultado (2026-11-29)
+
+- **Guardados en la base de datos:**
+  - la fecha y el estado de la certificación en cada línea certificada;
+  - el capítulo de cada partida, que se recalcula si cambian las secciones
+    del presupuesto (hay un test que lo comprueba).
+- **«Certificado por mes» de la obra grande** ya contesta: **0,02 s** (antes
+  daba error, con 18.000 > 5.000).
+- **Partidas de un capítulo:** **0,10 s** (antes 1,2 s), porque se filtra en
+  la base de datos.
+- **«Contactos que más nos deben»** ya contesta: **0,07 s**. Se pueden recorrer
+  hasta 2.000 contactos, porque el saldo sale de una sola consulta para
+  todos, y la ayuda le indica a la IA que «facturas por empresa» también sirve.
+- Filtrar un texto con «=» ya no distingue mayúsculas, ni para el capítulo ni
+  para ningún otro texto.
+- Actualizar el módulo en la demo (14.000 partidas, 25.000 líneas certificadas)
+  tardó 21 s. Cambiar el nombre de una partida o de un capítulo en la obra de
+  3.000 partidas tarda menos de 0,1 s.
+- Pasan los 71 tests de IncoBot IA.
+
 ## Sprint 4 — Límites y vigilancia
 
 - **Tiempo total por herramienta** (10 s) y **por pregunta** (60 s). Al pasarse,

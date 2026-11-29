@@ -462,3 +462,27 @@ class TestAIConstruction(TransactionCase):
             campos=["descripcion"],
         )["result"]
         self.assertEqual([r["descripcion"] for r in reply["filas"]], ["Pintura"])
+
+    def test_chapter_and_certification_date_are_stored(self):
+        # Guardados (docs/asistente-ia-rendimiento.md, sprint 3): se filtra y se
+        # agrupa en la base de datos, sin recorrer líneas.
+        order, (_tabique, _techo, pintura) = self._obra_con_capitulos()
+        Line = self.env["construction.certification.line"]
+        self.assertTrue(Line._fields["assistant_cert_date"].store)
+        self.assertTrue(pintura._fields["assistant_chapter"].store)
+        obra = {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+        by_month = self._run(
+            self._accountant(),
+            "consultar",
+            que="certificaciones_partidas",
+            filtros=[obra],
+            agrupar="fecha:mes",
+            sumar=["importe_periodo"],
+        )["result"]
+        # Tabique 5 × 100 + techo 5 × 50, en una sola certificación.
+        self.assertEqual(by_month["total_grupos"], 1)
+        self.assertAlmostEqual(by_month["grupos"][0]["importe_periodo"], 750)
+        # Cambiar el nombre del capítulo cambia el de sus partidas.
+        section = order.order_line.filtered(lambda l: l.name == "Capítulo B")
+        section.name = "Capítulo C"
+        self.assertEqual(pintura.assistant_chapter, "Capítulo C")
