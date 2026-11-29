@@ -206,3 +206,28 @@ class TestAIData(TransactionCase):
             for name in names:
                 self.assertEqual(row[name], question._cell(record, name, env), name)
         self.assertEqual(rows[0]["country_id"], spain.name)
+
+    def test_answer_markdown_becomes_safe_html(self):
+        # docs/asistente-ia-proveedores.md, sprint 2: negrita y listas de verdad.
+        Question = self.env["assistant.ai.question"]
+        html = str(
+            Question._to_html(
+                "### Resumen\nLa mejor es **Climatización** (−10 %).\n"
+                "- Clima Levante\n* Frío Turia\n<b>hola</b> <script>x()</script> **a<b**"
+            )
+        )
+        self.assertIn("<strong>Resumen</strong>", html)
+        self.assertIn("La mejor es <strong>Climatización</strong>", html)
+        self.assertIn("• Clima Levante<br/>• Frío Turia", html)
+        # Lo que escribe la IA sale escapado: nunca HTML suyo.
+        self.assertIn("&lt;b&gt;hola&lt;/b&gt; &lt;script&gt;", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("<strong>a&lt;b</strong>", html)
+
+    def test_answer_rules_reach_gemini(self):
+        question = self.env["assistant.ai.question"].create(
+            {"user_id": self.users[0].id, "text": "x"}
+        )
+        system = question._system()
+        self.assertIn("No ofrezcas hacerlo", system)
+        self.assertIn("No escribas «margen/desviación»", system)

@@ -119,6 +119,28 @@ Tests: el formato (negrita, listas, y que un `<b>` escrito por la IA sale
 escapado) y 2 preguntas en la batería que piden algo de varios pasos (sin
 «¿te interesa…?» al final).
 
+### Resultado (2026-11-29)
+
+- **Formato** en `incoespacio_assistant_ai_data/models/answer.py`. Después de
+  escapar el texto, el código convierte `**texto**` en negrita, los títulos
+  `### …` en negrita y las líneas con `- ` o `* ` en «• ». Un `<b>` o un
+  `<script>` escrito por la IA sale como texto (hay test).
+- **Reglas nuevas** al final del prompt:
+  - Si se puede contestar con las herramientas, consultar y contestar, sin
+    «¿te interesa…?» ni «¿quieres que…?».
+  - Margen y desviación son distintos: no escribir «margen/desviación».
+  - La regla de formato pasa de «sin Markdown» a «sin HTML; solo
+    **negrita**».
+- **En la demo:** a «Quiero ver los proveedores buenos…» contesta directamente,
+  en 2 consultas, con negritas de verdad y sin ofrecer nada. Pero como «mejor
+  proveedor» da **el que más ha facturado**, porque todavía no puede medirlo
+  frente al objetivo: lo arregla el sprint 3.
+- **Batería de proveedores: 5/6 y 5/6** (antes 5/6 y 4/6). «Peor proveedor de
+  albañilería» acierta una de dos. «¿En qué partida vamos mejor?» sigue
+  confundiendo partida con especialidad una de dos veces.
+- 2 tests nuevos (formato seguro y reglas en el prompt); pasan los 34 de
+  IncoBot IA.
+
 ### Sprint 3 — El objetivo de cada línea de gasto
 
 - En cada línea de factura de proveedor imputada a una partida, guardar su
