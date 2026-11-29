@@ -34,13 +34,16 @@ class AssistantAlertType(models.Model):
 
     def _collect_obra_deviation(self):
         self.ensure_one()
-        orders = self.env["sale.order"].search(
-            [
-                ("state", "=", "sale"),
-                ("project_id", "!=", False),
-                ("project_id.active", "=", True),
-            ]
-        )
+        domain = [
+            ("state", "=", "sale"),
+            ("project_id", "!=", False),
+            ("project_id.active", "=", True),
+        ]
+        # Al comprobar al guardar o al mirar, solo las obras con aviso abierto.
+        only = self.env.context.get("assistant_only_ids")
+        if only is not None:
+            domain.append(("id", "in", list(only)))
+        orders = self.env["sale.order"].search(domain)
         # Costes y márgenes recién leídos: el coste de cada partida sale de una
         # consulta a las facturas y, en la misma transacción, podría ser el de
         # antes de guardar una factura (al comprobar al momento).

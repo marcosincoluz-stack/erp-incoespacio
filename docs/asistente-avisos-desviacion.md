@@ -182,6 +182,32 @@ los demás avisos de obra no.
   más de unos segundos con 60 obras.
 - Página de wiki, documentación de producción, CI completa.
 
+### Resultado (2026-11-29)
+
+- **Con 66 obras** (las de volumen del plan 1):
+  - Revisar todas las obras, en la revisión diaria: **4,45 s**. El cron de
+    avisos completo, con todos los tipos, 9,1 s.
+  - **Al guardar una factura: 0,03 s.** Al comprobar al guardar, el sistema
+    pasaba por todas las obras (4,45 s en cada guardado). Ahora
+    `_still_matching` le pasa al colector las obras con aviso abierto
+    (`assistant_only_ids`) y el del desvío mira solo esas. Lo aprovecha
+    también la pantalla de «Mis avisos».
+  - Ninguna de las 40 obras de volumen avisó: sus desvíos aleatorios no llegan
+    a los umbrales. Bien, porque son ruido.
+- **En la demo, de verdad:** avisa de Vivienda Olivo, Local Calle Luna y
+  Oficina diáfana (a Marta) y de Vivienda Mayor (a Pedro).
+- **Batería:** pregunta nueva «¿Qué obras se están desviando más?»: OK, nombra
+  Local Calle Luna y Vivienda Olivo. «¿Qué avisos tengo?» (Pedro), con el
+  aviso de Vivienda Mayor incluido: OK.
+- **De paso:** menú **IncoBot → Hablar con IncoBot** (`incoespacio_assistant_ai`).
+  IncoBot no es un usuario, así que no salía al buscar a quién escribir, y su
+  chat solo aparecía con el primer aviso: el admin, sin avisos, no podía
+  hablarle. El menú crea el chat si hace falta y lo abre. Probado con el admin
+  en la demo y con un test.
+- **Wiki:** `docs/wiki/incobot/aviso-desviacion.md`. Tutorial de roles para
+  producción: `docs/tutorial-roles-incobot.md`.
+- **CI completa:** 370 tests, 0 fallos.
+
 ## Riesgos
 
 - **Avisos de más:** si salta por todo, la gente deja de leerlos. Por eso se

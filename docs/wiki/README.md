@@ -9,6 +9,7 @@ Cómo se hacen las cosas en el ERP de Incoespacio, paso a paso. Una página por 
 ## IncoBot
 
 - [Comparar obras con IncoBot](incobot/comparar-obras.md)
+- [Aviso de obra que se desvía](incobot/aviso-desviacion.md)
 
 ## Cómo escribir una página
 

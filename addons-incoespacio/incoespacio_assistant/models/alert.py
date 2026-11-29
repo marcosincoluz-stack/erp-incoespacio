@@ -166,12 +166,13 @@ class AssistantAlert(models.Model):
             own = self.filtered(lambda alert, atype=atype: alert.type_id == atype)
             try:
                 with self.env.cr.savepoint(flush=False):
-                    rows = atype.sudo()._collect() or []
+                    ids = own.mapped("res_id")  # el colector puede mirar solo estos
+                    rows = atype.sudo().with_context(assistant_only_ids=ids)._collect()
             except Exception:
                 _logger.exception("Asistente: falló el colector %s", atype.code)
                 keep |= own
                 continue
-            live = {(row[0]._name, row[0].id) for row in rows if row and row[0]}
+            live = {(r[0]._name, r[0].id) for r in rows or [] if r and r[0]}
             keep |= own.filtered(
                 lambda alert, live=live: (alert.res_model, alert.res_id) in live
             )

@@ -32,7 +32,7 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
 
 ## 3. Configurar (IncoBot sigue apagado)
 
-1. **Roles** (Ajustes > Usuarios > Roles): crear los de la empresa y asignar a cada persona. Ver `docs/roles-guia.md`. Decidir quién ve costes y márgenes: hoy, quien tenga **Facturación**.
+1. **Roles** (Ajustes > Usuarios > Roles): crear los de la empresa y asignar a cada persona. Paso a paso en `docs/tutorial-roles-incobot.md` (detalle en `docs/roles-guia.md`). Decidir quién ve costes y márgenes: hoy, quien tenga **Facturación**.
 2. **IncoBot > Configuración > Tipos de aviso**: a qué roles va cada aviso y con qué margen de días.
 3. **Ajustes > IncoBot**:
    - Roles que reciben el resumen de Dirección.
