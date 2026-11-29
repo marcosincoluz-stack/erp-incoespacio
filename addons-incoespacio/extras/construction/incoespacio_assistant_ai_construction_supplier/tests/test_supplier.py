@@ -231,3 +231,32 @@ class TestSupplier(TransactionCase):
             sumar=["importe"],
         )["result"]
         self.assertEqual([g["proveedor"] for g in reply["grupos"]], ["Proveedor Bueno"])
+
+    def test_lines_without_progress_are_neutral(self):
+        # Facturar antes de certificar no hace malo al proveedor.
+        order, (tabique, techo) = self._obra()
+        techo_line = self._bill(order, self.good, techo, 300)
+        no_progress = self.env["sale.order.line"].create(
+            {
+                "order_id": order.id,
+                "name": "Pintura",
+                "product_id": self.product.id,
+                "product_uom_qty": 10,
+                "price_unit": 50,
+            }
+        )
+        ahead = self._bill(order, self.good, no_progress, 900)
+        self.assertAlmostEqual(ahead.assistant_objective, 900)
+        self.assertAlmostEqual(techo_line.assistant_objective, 400)
+        reply = self._ask(
+            self.boss,
+            filtros=[
+                {"campo": "proveedor", "operador": "!=", "valor": "vacio"},
+                {"campo": "obra", "operador": "contiene", "valor": "Obra Proveedores"},
+            ],
+            agrupar="proveedor",
+            sumar=["importe"],
+        )["result"]
+        row = reply["grupos"][0]
+        # 300 + 900 frente a 400 + 900: −7,69 %, no +200 %.
+        self.assertEqual(row["vs_objetivo_pct"], -7.69)

@@ -507,6 +507,11 @@ class TestAIConstruction(TransactionCase):
         self.assertAlmostEqual(a["objetivo_ejecutado"], 600)
         self.assertEqual(a["desviacion_pct"], -25.0)
         self.assertIsNone(rows[("Capítulo B", "Nave Capítulos")]["desviacion_pct"])
+        # En cuántas obras de cuántas hay sobrecoste, ya contado por el código.
+        summary = {r["capitulo"]: r for r in reply["resumen"]}
+        self.assertEqual(summary["Capítulo A"]["obras"], 1)
+        self.assertEqual(summary["Capítulo A"]["con desviacion negativa"], 1)
+        self.assertEqual(summary["Capítulo B"]["con desviacion negativa"], 0)
 
     def test_partidas_can_be_ranked_across_obras(self):
         # «¿Qué partida va peor en todas las obras?»: ordenar vale sin filtrar.

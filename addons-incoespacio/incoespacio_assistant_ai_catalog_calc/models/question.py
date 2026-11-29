@@ -88,6 +88,14 @@ class AssistantAIQuestion(models.Model):
     def _condition(self, env, Model, known, item):
         # Texto con «=»: sin distinguir mayúsculas, como al recorrer (aquí por el
         # tope de líneas de incoespacio_assistant_ai_catalog).
+        item = item if isinstance(item, dict) else {}
+        field = Model._fields.get(known.get(item.get("campo"), ("",))[0])
+        if field and _kind(field) == "relacion" and item.get("operador") == "!=":
+            # La IA escribe «!= vacio» para «que tenga»: se entiende igual.
+            value = str(item.get("valor", "")).strip()
+            if value.lower() in ("", "vacio", "vacío", "false", "none", "ninguno"):
+                return (field.name, "!=", False)
+            return (field.name, "not ilike", value[:100])
         name, op, value = super()._condition(env, Model, known, item)
         if op == "=" and _kind(Model._fields[name]) == "texto":
             escaped = str(value).replace("%", r"\%").replace("_", r"\_")
@@ -200,11 +208,22 @@ class AssistantAIQuestion(models.Model):
                 "sumas": {n: totals.get(n, 0.0) for n in sums},
             }
         if len(labels) > 1:
-            # Por dos campos: todos los pares en orden, hasta MAX_PAIRS.
-            ordered, top = (
-                sorted(groups.items(), key=lambda kv: [str(k) for k in kv[0]]),
-                MAX_PAIRS,
-            )
+            # Por dos campos, hasta MAX_PAIRS: si sobran, los más grandes (en
+            # valor absoluto: lo que más va bien o mal) de CADA valor del primero,
+            # para que no se quede fuera ninguna familia.
+            first = sums[0] if sums else "cantidad"
+            by_first = {}
+            for key, values in sorted(
+                groups.items(), key=lambda kv: abs(kv[1][first]), reverse=True
+            ):
+                by_first.setdefault(key[0], []).append((key, values))
+            per = max(5, MAX_PAIRS // max(1, len(by_first)))
+            ordered = [
+                pair
+                for name in sorted(by_first, key=str)
+                for pair in sorted(by_first[name][:per], key=lambda kv: str(kv[0]))
+            ]
+            top = MAX_PAIRS
         else:
             first = sums[0] if sums else "cantidad"
             ordered = sorted(groups.items(), key=lambda kv: kv[1][first], reverse=True)
@@ -221,10 +240,28 @@ class AssistantAIQuestion(models.Model):
             }
             for key, values in ordered[:top]
         ]
-        return {
+        result = {
             "que": que,
             "agrupado_por": agrupar,
             "total": len(rows),
             "total_grupos": len(groups),
             "grupos": out,
         }
+        if len(labels) > 1 and sums:
+            # «¿En cuántas obras de cuántas…?» ya contado: por cada valor del
+            # primer campo, cuántos del segundo hay y en cuántos la primera suma
+            # es negativa (p. ej. obras con sobrecoste de cada familia).
+            summary = {}
+            for key, values in groups.items():
+                row = summary.setdefault(key[0], {"total": 0, "negativos": 0})
+                row["total"] += 1
+                row["negativos"] += values[sums[0]] < 0
+            result["resumen"] = [
+                {
+                    labels[0]: name or "(sin %s)" % labels[0],
+                    labels[1] + "s": row["total"],
+                    "con %s negativa" % sums[0]: row["negativos"],
+                }
+                for name, row in sorted(summary.items(), key=lambda kv: str(kv[0]))
+            ]
+        return result

@@ -67,7 +67,11 @@ class AccountMoveLine(models.Model):
         done = {p.id: p.amount_planned_done for p in partidas.sudo()}
         for line in lines:
             total = totals.get(line.construction_line_id.id) or 0.0
+            planned = done.get(line.construction_line_id.id, 0.0)
+            if not planned:
+                # Partida sin avance (o sin objetivo): neutra. Facturar antes de
+                # certificar es cuestión de calendario, no del proveedor.
+                line.assistant_objective = line.balance
+                continue
             share = line.balance / total if total else 0.0
-            line.assistant_objective = (
-                done.get(line.construction_line_id.id, 0.0) * share
-            )
+            line.assistant_objective = planned * share

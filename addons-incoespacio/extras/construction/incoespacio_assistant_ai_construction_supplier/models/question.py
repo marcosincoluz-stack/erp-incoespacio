@@ -10,6 +10,8 @@ HELP = (
     " precio medio. Mide cómo van las partidas donde trabaja, no solo su precio:"
     " dilo, y di de cuántas obras y partidas sale (cada grupo trae obras y"
     " partidas); con menos de 3 obras, avisa de que es poco para fiarse. Para"
+    " «el mejor» o «el peor», elige entre los que tienen al menos 3 obras y"
+    " nombra aparte, como dato poco fiable, a los de 1 o 2 obras. Para"
     " el precio por unidad, filtra con_medicion = sí: las facturas «1 × total»"
     " no tienen medición."
 )
@@ -23,7 +25,10 @@ PARTIDAS_HELP = (
     " va mejor/peor (en todas las obras)?» consulta partidas sin agrupar,"
     " ordenando por desviacion, y nombra la partida y su obra. Para saber qué"
     " proveedor la hizo, después consulta gastos filtrando por esa obra y esa"
-    " partida."
+    " partida. Para «¿qué especialidad se desvía en casi todas las obras?»,"
+    " agrupa por «familia,obra» sumando desviacion: «resumen» trae, por familia,"
+    " en cuántas obras está y en cuántas tiene desviación negativa (sobrecoste);"
+    " compara esa proporción."
 )
 RANKING_HELP = (
     " Para el mejor proveedor de cada especialidad a la vez, agrupa por"
@@ -65,7 +70,8 @@ class AssistantAIQuestion(models.Model):
                 ),
                 objetivo=(
                     "assistant_objective",
-                    "Su parte del coste objetivo de lo ejecutado en la partida.",
+                    "Su parte del coste objetivo de lo ejecutado en la partida (en"
+                    " partidas aún sin avance, lo facturado: cuentan como neutras).",
                     FULL_COST,
                 ),
             )
@@ -73,6 +79,8 @@ class AssistantAIQuestion(models.Model):
                 entry.get("ratios", {}),
                 vs_objetivo_pct=("importe", "objetivo", 100, -100),
             )
+            # Al agrupar se recorren más: proveedores de toda la empresa.
+            entry["group_scan"] = 15000
             entry["distinct"] = dict(
                 entry.get("distinct", {}),
                 obras="assistant_project_id",

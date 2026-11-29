@@ -298,6 +298,50 @@ Propuesta: la 1, con la ciudad de la obra opcional. Se decide al llegar aquí.
 - Página de wiki «Mejores proveedores», CI completa y documentación de
   producción.
 
+### Resultado (2026-11-29)
+
+**Batería completa (44 preguntas):** 41 y 43 en dos pasadas. Lo que falló y qué
+se hizo:
+
+- **«El peor proveedor de albañilería» salía uno de una sola línea (+676 %).**
+  Dos arreglos:
+  - Para «el mejor» o «el peor», la IA elige entre los proveedores con al
+    menos 3 obras y nombra aparte los de 1 o 2.
+  - **Las partidas aún sin avance cuentan como neutras:** su objetivo es lo
+    facturado. Facturar antes de certificar es cuestión de calendario, no del
+    proveedor. Antes, todo ese coste contaba en su contra (+676 %).
+- **Filtros «!= vacío» en campos de relación:** la IA los escribía y daban
+  error. Ahora se entienden: «!= vacío» es «que tenga valor» y «!= texto» es
+  «que no lo contenga».
+- **«¿Qué especialidad se desvía en casi todas las obras?»:** la IA contaba
+  partidas como obras. Al agrupar por dos campos, el código añade un
+  `resumen`: por cada familia, en cuántas obras está y en cuántas tiene
+  desviación negativa. Así la proporción le llega ya contada.
+- **«¿Por qué va mal Vivienda Mayor?»:** 2 de 3 al repetirla. Es la misma
+  variación de los planes anteriores (pide tres causas con sus cifras).
+
+**Tras los arreglos:** proveedores 9/9 y 9/9; comparar 8/9 y 9/9 (una vez eligió
+la especialidad con más obras con sobrecoste en vez de la de mayor
+proporción).
+
+**Con los datos de volumen (66 obras, 5.232 líneas de gasto):**
+
+| Consulta | Tiempo |
+|---|---|
+| Proveedores de una familia frente al objetivo (703 líneas) | 0,69 s |
+| Proveedores de una ciudad | 0,19 s |
+| **Proveedores × familia en toda la empresa** | **2,5 s** |
+
+- En toda la empresa no contestaba: 5.232 > 5.000. Al agrupar, gastos recorre
+  ahora hasta 15.000 líneas.
+- **Antes se cortaba a 300 pares** familia × proveedor, en orden alfabético, y
+  se quedaban fuera las últimas familias (había 830 pares). Ahora, si sobran, se
+  quedan los más grandes **de cada familia** (en valor absoluto: lo que más va
+  bien o mal), así que salen todas.
+
+**CI completa:** 379 tests, 0 fallos, con todos los arreglos. **Wiki:** `docs/wiki/incobot/mejores-proveedores.md`. Datos `VOL`
+borrados; las obras `CMP` se quedan, ya con dirección de obra.
+
 ## Riesgos
 
 - **Imputación mal hecha:** si una factura va a la partida equivocada, el
