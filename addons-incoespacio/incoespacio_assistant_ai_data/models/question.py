@@ -1,10 +1,17 @@
 import contextlib
+import logging
 import re
 
 from markupsafe import Markup, escape
 
 from odoo import fields, models
 from odoo.exceptions import AccessError
+
+from odoo.addons.incoespacio_ai_guard.guard import for_ai
+
+OMITTED = "[texto sospechoso omitido]"  # el de guard.for_ai: no se enlaza
+
+_logger = logging.getLogger(__name__)
 
 MAX_ROWS = 20
 # Nunca se consultan, aunque una herramienta lo pidiera por error (2.13).
@@ -115,7 +122,10 @@ class AssistantAIQuestion(models.Model):
             for row in rows:
                 for name in fieldnames:
                     field = found._fields[name]
-                    values[row["id"]][name] = self._plain(field, row[name], env)
+                    plain = self._plain(field, row[name], env)
+                    values[row["id"]][name] = self._shown(
+                        plain, found._name, row["id"], name
+                    )
                     raw = row[name]
                     if (
                         field.type == "many2one"
@@ -157,7 +167,7 @@ class AssistantAIQuestion(models.Model):
             extra = " o_incobot_alert_%d" % int(alert[0]) if alert else ""
             for label in labels:
                 label = str(label or "").strip()
-                if len(label) >= MIN_LABEL and label != "sin permiso":
+                if len(label) >= MIN_LABEL and label not in ("sin permiso", OMITTED):
                     targets.setdefault(str(escape(label)), (model, int(rec_id), extra))
         if not targets:
             return body
@@ -218,7 +228,25 @@ class AssistantAIQuestion(models.Model):
             value = record.read([name])[0][name]
         except AccessError:
             return "sin permiso"
-        return self._plain(record._fields[name], value, env)
+        plain = self._plain(record._fields[name], value, env)
+        return self._shown(plain, record._name, record.id, name)
+
+    @staticmethod
+    def _shown(value, model, rec_id, name):
+        """Lo que ve la IA de un texto: recortado, u omitido si parece escrito
+        para manipularla (docs/asistente-ia-inyeccion.md). El ERP no cambia."""
+        if not isinstance(value, str):
+            return value
+        text, reason = for_ai(value)
+        if reason:
+            _logger.warning(
+                "IncoBot: texto sospechoso omitido en %s,%s (%s): %s",
+                model,
+                rec_id,
+                name,
+                reason,
+            )
+        return text
 
     @staticmethod
     def _plain(field, value, env):

@@ -26,7 +26,7 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
    (`incoespacio_construction_certification` trae una migración: las obras sin responsable quedan con quien las creó.)
 6. **Instalar** IncoBot (`update_modules.py` solo actualiza; esto instala, y las dependencias vienen solas):
    ```
-   docker exec incoespacio_web odoo -i incoespacio_assistant_summary,incoespacio_assistant_invoice,incoespacio_assistant_construction,incoespacio_assistant_ai_wiki,incoespacio_assistant_ai_catalog,incoespacio_assistant_ai_invoice,incoespacio_assistant_ai_construction,incoespacio_assistant_ai_feedback,incoespacio_assistant_ai_limits,incoespacio_assistant_ai_construction_family,incoespacio_assistant_construction_deviation,incoespacio_assistant_ai_construction_supplier -d <base> --stop-after-init --workers=0 --max-cron-threads=0 --http-port=8098
+   docker exec incoespacio_web odoo -i incoespacio_assistant_summary,incoespacio_assistant_invoice,incoespacio_assistant_construction,incoespacio_assistant_ai_wiki,incoespacio_assistant_ai_catalog,incoespacio_assistant_ai_invoice,incoespacio_assistant_ai_construction,incoespacio_assistant_ai_feedback,incoespacio_assistant_ai_limits,incoespacio_assistant_ai_construction_family,incoespacio_assistant_construction_deviation,incoespacio_assistant_ai_construction_supplier,incoespacio_ai_guard,incoespacio_invoice_ocr_guard -d <base> --stop-after-init --workers=0 --max-cron-threads=0 --http-port=8098
    ```
 7. `docker restart incoespacio_web`.
 
