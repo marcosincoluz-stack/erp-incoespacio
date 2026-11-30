@@ -146,6 +146,36 @@ Si algo falla:
   instrucción en un concepto, sí; una con las líneas que no suman el total,
   también.
 
+### Resultado (2026-11-30)
+
+Módulo nuevo `incoespacio_invoice_ocr_guard`. Junto con `incoespacio_ai_guard`, va
+añadido a la lista de `docs/asistente-produccion.md`.
+
+- **Después de que el OCR rellene el borrador**
+  (`_apply_ai_extracted_data`), se comprueba:
+  - si **cualquier texto** que haya leído (conceptos, número, proveedor,
+    dirección…) es sospechoso, con el detector común;
+  - si **el total de las líneas creadas, con su IVA,** da el total que pone la
+    factura, con un margen de 5 céntimos o el 0,5 %.
+
+  La identidad fiscal ya la comprobaba el OCR: si no cuadra, la factura no
+  llega a rellenarse.
+- **Si algo falla:** la factura queda marcada **«Revisar a mano»**, con aviso
+  en rojo arriba del formulario, nota en el chatter, filtro «Revisar a mano
+  (OCR)» en la lista de facturas y botón **«Marcar como revisada»**. Los
+  importes salen en el formato del idioma de cada usuario. **No bloquea**
+  contabilizarla.
+- **Aviso de IncoBot** «Facturas del OCR para revisar», para los roles que se
+  elijan (Administración, según el tutorial de roles). Se tacha al marcarla
+  como revisada.
+- **En la demo** queda una factura de prueba marcada (OCR-PRUEBA-1, de Saltoki
+  Demo), por los dos motivos: «Texto sospechoso (ignorar instrucciones) en
+  línea 1 (concepto)» y «Las líneas suman 1.000,00 € y el total de la factura es
+  1.452,00 €».
+- **Tests:** 4 nuevos, con el OCR simulado (factura limpia sin marcar, texto
+  escondido, líneas que no suman, y «Marcar como revisada» con el aviso). Siguen
+  pasando los 15 del OCR.
+
 ### Sprint 4 — Cerrar
 
 - La batería completa de IncoBot no tiene que empeorar: el recorte y el
