@@ -148,6 +148,7 @@ puesta donde toca.
 | Facturas de proveedor sin obra | Administración | ✅ |
 | Facturas con líneas sin partida | Administración | ✅ |
 | Cola OCR con error | Administración | |
+| Facturas del OCR para revisar | Administración | |
 | Borradores vacíos | Administración | |
 | Facturas de cliente vencidas | Administración, Dirección | |
 | Certificaciones aprobadas sin facturar | Administración | |

@@ -12,17 +12,17 @@
           string="Marcar como revisada"
           class="btn btn-secondary"
           icon="fa-check"
-          invisible="not ocr_review_needed"
+          invisible="not ocr_suspicious"
         />
             </xpath>
             <xpath expr="//sheet" position="before">
-                <field name="ocr_review_needed" invisible="1" />
-                <div class="alert alert-danger mb-2" role="alert" invisible="not ocr_review_needed">
+                <field name="ocr_suspicious" invisible="1" />
+                <div class="alert alert-danger mb-2" role="alert" invisible="not ocr_suspicious">
                     <strong><i
               class="fa fa-exclamation-triangle me-1"
               title="Revisar a mano"
-            />REVISAR A MANO LO QUE HA LEÍDO EL OCR:</strong>
-                    <field name="ocr_review_reason" readonly="1" class="d-block" />
+            />REVISAR A MANO: EL OCR HA LEÍDO TEXTO SOSPECHOSO</strong>
+                    <field name="ocr_suspicious_reason" readonly="1" class="d-block" />
                 </div>
             </xpath>
         </field>
@@ -34,7 +34,11 @@
         <field name="inherit_id" ref="account.view_account_invoice_filter" />
         <field name="arch" type="xml">
             <xpath expr="//filter[@name='draft']" position="before">
-                <filter name="ocr_review" string="Revisar a mano (OCR)" domain="[('ocr_review_needed', '=', True)]" />
+                <filter
+          name="ocr_suspicious"
+          string="Texto sospechoso (OCR)"
+          domain="[('ocr_suspicious', '=', True)]"
+        />
             </xpath>
         </field>
     </record>

@@ -6,6 +6,10 @@ Cómo se hacen las cosas en el ERP de Incoespacio, paso a paso. Una página por 
 
 - [Meter una obra desde un presupuesto de Presto (.bc3)](ventas/importar-bc3.md)
 
+## Compras y facturas de proveedor
+
+- [Facturas del OCR para revisar](compras/facturas-ocr-revisar.md)
+
 ## IncoBot
 
 - [Comparar obras con IncoBot](incobot/comparar-obras.md)

@@ -3,7 +3,9 @@
     <record id="alert_type_ocr_review" model="assistant.alert.type">
         <field name="name">Facturas del OCR para revisar</field>
         <field name="code">ocr_review</field>
-        <field name="hint">Ábrela, comprueba lo que ha leído el OCR y pulsa «Marcar como revisada».</field>
+        <field
+      name="hint"
+    >Ábrela y compárala con el PDF. Si tenía texto sospechoso, pulsa «Marcar como revisada».</field>
         <field name="collector">_collect_ocr_review</field>
         <field name="threshold_days">0</field>
         <field name="notify_responsible" eval="False" />

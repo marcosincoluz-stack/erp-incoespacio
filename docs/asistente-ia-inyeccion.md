@@ -127,8 +127,8 @@ Módulo nuevo, `incoespacio_invoice_ocr_guard`. Después de rellenar el borrador
 
 - **Texto sospechoso** en lo que ha leído (conceptos de las líneas, referencia,
   nombre del proveedor, notas).
-- **Las líneas suman el total:** la base de las líneas más el IVA tiene que dar el
-  total que pone la factura, con un margen de redondeo de unos céntimos.
+- **Las líneas suman el total:** ya lo comprueba el OCR de productos (ver
+  resultado).
 - **Identidad fiscal:** se reutiliza la comprobación que ya existe. Si el NIF no
   es el del proveedor, cuenta también como motivo para revisar.
 
@@ -151,31 +151,31 @@ Si algo falla:
 Módulo nuevo `incoespacio_invoice_ocr_guard`. Junto con `incoespacio_ai_guard`, va
 añadido a la lista de `docs/asistente-produccion.md`.
 
-- **Después de que el OCR rellene el borrador**
-  (`_apply_ai_extracted_data`), se comprueba:
-  - si **cualquier texto** que haya leído (conceptos, número, proveedor,
-    dirección…) es sospechoso, con el detector común;
-  - si **el total de las líneas creadas, con su IVA,** da el total que pone la
-    factura, con un margen de 5 céntimos o el 0,5 %.
+**Descubierto al pasar la CI completa:** el OCR ya tenía su propio «revisar».
+Los módulos de OCR por correo y de productos ponen la factura en el estado
+«Pendiente de revisar» con un motivo: sin PDF válido, PDF duplicado, no es una
+factura, IVA distinto al del PDF y **«El total no cuadra con el PDF»**. La
+comprobación de que las líneas sumen el total **ya existía**. La primera
+versión de este módulo usaba el mismo nombre de campo (`ocr_review_reason`) y
+rompía 8 tests de esos módulos. Se corrigió así:
 
-  La identidad fiscal ya la comprobaba el OCR: si no cuadra, la factura no
-  llega a rellenarse.
-- **Si algo falla:** la factura queda marcada **«Revisar a mano»**, con aviso
-  en rojo arriba del formulario, nota en el chatter, filtro «Revisar a mano
-  (OCR)» en la lista de facturas y botón **«Marcar como revisada»**. Los
-  importes salen en el formato del idioma de cada usuario. **No bloquea**
-  contabilizarla.
-- **Aviso de IncoBot** «Facturas del OCR para revisar», para los roles que se
-  elijan (Administración, según el tutorial de roles). Se tacha al marcarla
-  como revisada.
+- El campo propio se llama **`ocr_suspicious`** (más `ocr_suspicious_reason`) y
+  **solo mira el texto sospechoso**. El total se queda en el módulo de
+  productos, para no marcarlo dos veces.
+- Después de que el OCR rellene el borrador se busca texto sospechoso en todo
+  lo que ha leído (conceptos, número, proveedor, dirección…). Si lo hay: aviso
+  en rojo arriba del formulario, nota en el chatter, filtro «Texto sospechoso
+  (OCR)» y botón «Marcar como revisada». **No bloquea** contabilizarla.
+- **Aviso de IncoBot «Facturas del OCR para revisar»:** cubre las de texto
+  sospechoso y también las que el OCR dejó en «Pendiente de revisar», que hasta
+  ahora no tenían aviso (solo lo tenían las de error). Lo reciben los roles que
+  se elijan (Administración, según el tutorial). Se tacha al revisarlas.
 - **En la demo** queda una factura de prueba marcada (OCR-PRUEBA-1, de Saltoki
-  Demo), por los dos motivos: «Texto sospechoso (ignorar instrucciones) en
-  línea 1 (concepto)» y «Las líneas suman 1.000,00 € y el total de la factura es
-  1.452,00 €». En la demo, que solo tiene el inglés, los importes salen como
-  «1,000.00 €»; con el español instalado, como arriba.
-- **Tests:** 4 nuevos, con el OCR simulado (factura limpia sin marcar, texto
-  escondido, líneas que no suman, y «Marcar como revisada» con el aviso). Siguen
-  pasando los 15 del OCR.
+  Demo): «Texto sospechoso (ignorar instrucciones) en línea 1 (concepto)». La
+  demo no tiene instalado el OCR por correo.
+- **Tests:** 3 nuevos, con el OCR simulado (factura limpia, texto escondido y
+  «Marcar como revisada» con el aviso). Pasan los 79 de los módulos de OCR y de
+  avisos de facturas, juntos.
 
 ### Sprint 4 — Cerrar
 
@@ -185,6 +185,21 @@ añadido a la lista de `docs/asistente-produccion.md`.
   partida de la demo para contar falsos positivos. Tiene que dar 0.
 - CI completa, documentación de producción (módulo nuevo en la lista de
   instalación) y página de wiki «Facturas del OCR para revisar».
+
+### Resultado (2026-11-30)
+
+- **Batería completa de IncoBot (44 preguntas): 43/44.** El único fallo es «¿Qué
+  obras se están desviando más?», que se quedó sin consultas como en otras
+  pasadas. El recorte y el detector no han estropeado ninguna respuesta.
+- **Falsos positivos: 0** en los 1.285 textos de la demo (sprint 1).
+- **CI completa:** 389 tests, 0 fallos. La primera pasada encontró el choque con
+  el «revisar» que ya tenía el OCR (ver sprint 3), ya corregido.
+- **Wiki:** página nueva `docs/wiki/compras/facturas-ocr-revisar.md` (qué
+  significan las dos marcas y qué hacer), en una sección nueva «Compras y
+  facturas de proveedor».
+- **Producción:** `incoespacio_ai_guard` e `incoespacio_invoice_ocr_guard` en la
+  lista de instalación. Hay que añadir el rol Administración al aviso «Facturas
+  del OCR para revisar» (paso 6 del tutorial de roles).
 
 ## Lo que no hace
 
