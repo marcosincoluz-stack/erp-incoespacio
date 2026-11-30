@@ -36,6 +36,11 @@ RANKING_HELP = (
 )
 
 
+NO_SUM = {
+    "partidas": ("precio", "precio_objetivo", "precio_real"),
+    "gastos": ("precio",),
+    "compras_partidas": ("precio",),
+}
 CITY = ("assistant_city", "Ciudad de la obra (su dirección de entrega): la zona.")
 PROVINCE = ("assistant_province", "Provincia de la obra.")
 CITY_HELP = (
@@ -87,6 +92,9 @@ class AssistantAIQuestion(models.Model):
                 partidas="construction_line_id",
             )
             catalog["gastos"] = entry
+        if "certificaciones_partidas" in catalog:
+            entry = dict(catalog["certificaciones_partidas"], no_sum=("avance",))
+            catalog["certificaciones_partidas"] = entry
         # Zona geográfica (sprint 6) en todo lo que va por obra.
         for que in ("obras", "partidas", "gastos", "compras_partidas"):
             if que not in catalog:
@@ -97,6 +105,13 @@ class AssistantAIQuestion(models.Model):
             if entry.get("requires"):  # una ciudad también acota lo que se recorre
                 entry["requires"] = list(entry["requires"]) + ["ciudad", "provincia"]
             if que == "obras":
+                # Al sumar obras, sus % se calculan con las partes, no se suman.
+                entry["ratios"] = dict(
+                    entry.get("ratios", {}),
+                    margen_pct=("margen", "certificado", 100),
+                    desviacion_pct=("desviacion", "objetivo_ejecutado", 100),
+                    avance=("certificado", "importe", 100),
+                )
                 fields_["ciudad_de"] = (
                     "assistant_city_source",
                     "De dónde sale la ciudad: si es la del cliente, dilo (no es"
@@ -105,6 +120,12 @@ class AssistantAIQuestion(models.Model):
                 entry["default"] = list(entry.get("default") or entry["fields"]) + [
                     "ciudad"
                 ]
+            # Ni precios por unidad ni % se suman (sin un cociente que los calcule).
+            entry["no_sum"] = NO_SUM.get(que, ())
+            if que == "partidas":
+                entry["ratios"] = dict(
+                    entry.get("ratios", {}), avance=("certificado", "venta", 100)
+                )
             entry["fields"] = fields_
             catalog[que] = entry
         return catalog

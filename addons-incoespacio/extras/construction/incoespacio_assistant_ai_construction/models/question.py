@@ -146,7 +146,10 @@ PARTIDAS = {
     # Al agrupar se pueden recorrer más (comparar familias en todas las obras).
     "group_scan": 15000,
     # Al sumar desviación, cada grupo trae también su % (lo calcula el código).
-    "ratios": {"desviacion_pct": ("desviacion", "objetivo_ejecutado", 100)},
+    "ratios": {
+        "desviacion_pct": ("desviacion", "objetivo_ejecutado", 100),
+        "margen_pct": ("margen", "certificado", 100),
+    },
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "presupuesto": ("order_id", "El presupuesto de la obra."),

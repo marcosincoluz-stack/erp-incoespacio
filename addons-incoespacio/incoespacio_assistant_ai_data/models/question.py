@@ -24,6 +24,15 @@ BLOCKED_FIELDS = {"vat", "bank_ids", "message_ids", "signature"}
 
 LINK = '<a href="/web#id={id}&amp;model={model}&amp;view_type=form" data-oe-model="{model}" data-oe-id="{id}" class="o_incobot_link{extra}">{text}</a>'
 MIN_LABEL = 3
+# Columnas que no merece la pena enlazar: unidades, provincias, usuarios y
+# familias (configuración, no negocio).
+NO_LINK = {
+    "uom.uom",
+    "res.country.state",
+    "res.country",
+    "res.users",
+    "assistant.chapter.family",
+}
 
 ALERTS_SPEC = {
     "name": "mis_avisos",
@@ -107,6 +116,16 @@ class AssistantAIQuestion(models.Model):
                 for name in fieldnames:
                     field = found._fields[name]
                     values[row["id"]][name] = self._plain(field, row[name], env)
+                    raw = row[name]
+                    if (
+                        field.type == "many2one"
+                        and raw
+                        and field.comodel_name not in NO_LINK
+                    ):
+                        # El registro de la columna, para enlazarlo en la
+                        # respuesta (_take_links lo quita antes de Gemini).
+                        refs = values[row["id"]].setdefault("_m2o", {})
+                        refs[name] = [field.comodel_name, raw[0], [raw[1]]]
         return values
 
     def _take_links(self, reply):
@@ -118,6 +137,8 @@ class AssistantAIQuestion(models.Model):
                 link = item.pop("_link", None)
                 if link:
                     links.append(link)
+                links += item.pop("_links", None) or []  # los de un resultado agrupado
+                links += list((item.pop("_m2o", None) or {}).values())  # columnas
                 stack.extend(item.values())
             elif isinstance(item, list):
                 stack.extend(item)

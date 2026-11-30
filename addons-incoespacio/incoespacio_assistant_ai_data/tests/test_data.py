@@ -223,6 +223,8 @@ class TestAIData(TransactionCase):
         self.assertIn("&lt;b&gt;hola&lt;/b&gt; &lt;script&gt;", html)
         self.assertNotIn("<script>", html)
         self.assertIn("<strong>a&lt;b</strong>", html)
+        more = str(Question._to_html("Código `02.02.01` *(Nota: pocas obras)* y 3 * 4"))
+        self.assertIn("Código 02.02.01 <em>(Nota: pocas obras)</em> y 3 * 4", more)
 
     def test_answer_rules_reach_gemini(self):
         question = self.env["assistant.ai.question"].create(

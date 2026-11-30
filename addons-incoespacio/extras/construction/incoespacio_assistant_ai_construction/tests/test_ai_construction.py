@@ -528,3 +528,45 @@ class TestAIConstruction(TransactionCase):
         self.assertEqual(
             (worst["descripcion"], worst["obra"]), ("Tabique", "Nave Capítulos")
         )
+
+    def test_grouped_by_obra_links_and_percent_not_summed(self):
+        order, _partidas = self._obra_con_capitulos()
+        reply = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            filtros=[
+                {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+            ],
+            agrupar="obra",
+            sumar=["margen_pct"],
+        )["result"]
+        group = reply["grupos"][0]
+        # Margen −100 + 100 − 90 = −90 sobre 750 certificado: −12 %, no la suma
+        # de los % de cada partida.
+        self.assertAlmostEqual(group["margen"], -90)
+        self.assertEqual(group["margen_pct"], -12.0)
+        # La obra agrupada sale con su enlace.
+        self.assertIn(
+            ["project.project", order.project_id.id, ["Nave Capítulos"]],
+            reply["_links"],
+        )
+
+    def test_relation_columns_are_linked(self):
+        # La obra de cada partida (una columna) sale con su enlace; la unidad no.
+        order, _partidas = self._obra_con_capitulos()
+        rows = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            filtros=[
+                {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+            ],
+            campos=["descripcion", "obra", "unidad"],
+        )["result"]["filas"]
+        refs = rows[0]["_m2o"]
+        self.assertEqual(
+            refs["assistant_project_id"],
+            ["project.project", order.project_id.id, ["Nave Capítulos"]],
+        )
+        self.assertNotIn("product_uom", refs)
