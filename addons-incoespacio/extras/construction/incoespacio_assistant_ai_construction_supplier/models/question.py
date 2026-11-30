@@ -97,6 +97,12 @@ class AssistantAIQuestion(models.Model):
             if entry.get("requires"):  # una ciudad también acota lo que se recorre
                 entry["requires"] = list(entry["requires"]) + ["ciudad", "provincia"]
             if que == "obras":
+                # Al sumar obras, sus % se calculan con las partes, no se suman.
+                entry["ratios"] = dict(
+                    entry.get("ratios", {}),
+                    margen_pct=("margen", "certificado", 100),
+                    desviacion_pct=("desviacion", "objetivo_ejecutado", 100),
+                )
                 fields_["ciudad_de"] = (
                     "assistant_city_source",
                     "De dónde sale la ciudad: si es la del cliente, dilo (no es"

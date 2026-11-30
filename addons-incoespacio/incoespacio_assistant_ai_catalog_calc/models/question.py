@@ -1,4 +1,5 @@
 from odoo import models
+from odoo.exceptions import AccessError
 
 from odoo.addons.incoespacio_assistant_ai_catalog.models.question import (
     CatalogError,
@@ -33,13 +34,41 @@ class AssistantAIQuestion(models.Model):
                 result = self._grouped_calc(
                     env, que, filtros, agrupar, sumar, kw.get("limite", 20)
                 )
-                return self._with_ratios(entry, result)
+                return self._with_group_links(
+                    env, entry, agrupar, self._with_ratios(entry, result)
+                )
         except CatalogError as error:
             return {"error": str(error)}
         result = super()._tool_query(
             env, que=que, filtros=filtros, agrupar=agrupar, sumar=sumar, **kw
         )
-        return self._with_ratios(entry, result)
+        return self._with_group_links(
+            env, entry, agrupar, self._with_ratios(entry, result)
+        )
+
+    def _with_group_links(self, env, entry, agrupar, result):
+        """Enlaces para lo agrupado por un registro (obra, proveedor…): el grupo
+        solo trae su nombre, así que se busca el registro, como el usuario."""
+        groups = result.get("grupos") if isinstance(result, dict) else None
+        if not groups:
+            return result
+        Model, links = env[entry["model"]], []
+        for label in self._labels(agrupar):
+            field = Model._fields.get(entry["fields"].get(label, ("",))[0])
+            if not field or field.type != "many2one":
+                continue
+            Comodel = env[field.comodel_name]
+            names = list(
+                {g.get(label) for g in groups if isinstance(g.get(label), str)}
+            )
+            try:
+                found = Comodel.search([(Comodel._rec_name, "in", names)], limit=200)
+            except AccessError:
+                continue
+            links += [[Comodel._name, r.id, [r.display_name]] for r in found]
+        if links:
+            result["_links"] = links
+        return result
 
     def _query(self, env, que, filtros, campos, orden, descendente, limite):
         # Sin «campos», los de «default» de la entrada si los tiene: los caros de
@@ -54,8 +83,13 @@ class AssistantAIQuestion(models.Model):
     # cociente, calculado aquí para que la IA no tenga que dividir.
     @staticmethod
     def _with_ratio_parts(entry, sumar):
-        sums = [s for s in sumar or [] if isinstance(s, str)]
-        for num, den, *_rest in entry.get("ratios", {}).values():
+        ratios = entry.get("ratios", {})
+        sums = []
+        for name in sumar or []:
+            # Un % no se suma: se suman sus partes y el código lo calcula.
+            parts = ratios[name][:2] if name in ratios else [name]
+            sums += [p for p in parts if isinstance(p, str) and p not in sums]
+        for num, den, *_rest in ratios.values():
             if num in sums and den not in sums:
                 sums.append(den)
         return sums

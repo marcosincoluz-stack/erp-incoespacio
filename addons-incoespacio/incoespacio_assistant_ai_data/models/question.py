@@ -118,6 +118,7 @@ class AssistantAIQuestion(models.Model):
                 link = item.pop("_link", None)
                 if link:
                     links.append(link)
+                links += item.pop("_links", None) or []  # los de un resultado agrupado
                 stack.extend(item.values())
             elif isinstance(item, list):
                 stack.extend(item)
