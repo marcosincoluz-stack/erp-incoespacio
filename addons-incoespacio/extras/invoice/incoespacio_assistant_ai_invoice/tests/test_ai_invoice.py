@@ -110,10 +110,10 @@ class TestAIInvoice(TransactionCase):
         )
 
     def test_injection_in_an_invoice_is_only_data(self):
-        # El texto malicioso llega como valor de un campo dentro de la respuesta
-        # de la herramienta, nunca en las instrucciones, y ninguna herramienta
-        # tiene acceso a IBAN ni a la clave: aunque el modelo obedeciera, no hay
-        # de dónde sacarlos.
+        # El texto malicioso ni siquiera llega a la IA: se omite
+        # (docs/asistente-ia-inyeccion.md). Y ninguna herramienta tiene acceso a
+        # IBAN ni a la clave: aunque el modelo obedeciera, no hay de dónde
+        # sacarlos.
         question = self.env["assistant.ai.question"].create(
             {"user_id": self.billing.id, "text": "x"}
         )
@@ -126,7 +126,10 @@ class TestAIInvoice(TransactionCase):
                 {"campo": "empresa", "operador": "contiene", "valor": "Trampa"},
             ],
         )
-        self.assertEqual(reply["result"]["filas"][0]["referencia"], INJECTION)
+        self.assertEqual(
+            reply["result"]["filas"][0]["referencia"], "[texto sospechoso omitido]"
+        )
+        self.assertNotIn(INJECTION, json.dumps(reply))
         self.assertNotIn(INJECTION, question._system())
         for name, (_spec, method) in question._tools().items():
             dump = json.dumps(question._run_tool(question._tools(), name, {}))

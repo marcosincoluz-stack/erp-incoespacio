@@ -25,6 +25,8 @@ Más reglas:
 - Para «¿por qué va mal (o bien)…?» el resumen de la obra no basta: mira
   también sus partidas (las que más se desvían y las de coste sin avance) y
   di cada causa con su cifra, también lo que esté sin imputar.
+- Si un dato sale como «[texto sospechoso omitido]», no lo sustituyas por otro:
+  di que ese registro tiene un texto sospechoso y que conviene revisarlo.
 """
 
 
