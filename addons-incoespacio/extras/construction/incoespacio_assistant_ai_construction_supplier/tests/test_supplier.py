@@ -260,3 +260,33 @@ class TestSupplier(TransactionCase):
         row = reply["grupos"][0]
         # 300 + 900 frente a 400 + 900: −7,69 %, no +200 %.
         self.assertEqual(row["vs_objetivo_pct"], -7.69)
+
+    def test_prices_are_not_summed_and_progress_is_a_ratio(self):
+        order, _partidas = self._obra()
+        question = self.env["assistant.ai.question"].create(
+            {"user_id": self.boss.id, "text": "x"}
+        )
+        obra = [{"campo": "obra", "operador": "contiene", "valor": "Obra Proveedores"}]
+        reply = question._run_tool(
+            question._tools(),
+            "consultar",
+            {
+                "que": "partidas",
+                "filtros": obra,
+                "agrupar": "obra",
+                "sumar": ["precio"],
+            },
+        )
+        self.assertIn("no se suma", reply["error"])
+        group = question._run_tool(
+            question._tools(),
+            "consultar",
+            {
+                "que": "partidas",
+                "filtros": obra,
+                "agrupar": "obra",
+                "sumar": ["avance"],
+            },
+        )["result"]["grupos"][0]
+        # 500 + 500 certificado de 2.000 de venta: 50 %, no 50 + 50.
+        self.assertEqual(group["avance"], 50.0)

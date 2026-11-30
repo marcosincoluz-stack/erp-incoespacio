@@ -551,3 +551,22 @@ class TestAIConstruction(TransactionCase):
             ["project.project", order.project_id.id, ["Nave Capítulos"]],
             reply["_links"],
         )
+
+    def test_relation_columns_are_linked(self):
+        # La obra de cada partida (una columna) sale con su enlace; la unidad no.
+        order, _partidas = self._obra_con_capitulos()
+        rows = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            filtros=[
+                {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+            ],
+            campos=["descripcion", "obra", "unidad"],
+        )["result"]["filas"]
+        refs = rows[0]["_m2o"]
+        self.assertEqual(
+            refs["assistant_project_id"],
+            ["project.project", order.project_id.id, ["Nave Capítulos"]],
+        )
+        self.assertNotIn("product_uom", refs)

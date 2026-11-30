@@ -10,6 +10,8 @@ from odoo import models
 BOLD = re.compile(r"\*\*(.+?)\*\*")
 TITLE = re.compile(r"^\s*#{1,6}\s+(.+)$")
 BULLET = re.compile(r"^\s*[-*•]\s+")
+CODE = re.compile(r"`([^`]+)`")
+ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*]+?)(?<!\s)\*(?![*\w])")
 RULES = """
 Más reglas:
 - Si la pregunta se puede contestar con las herramientas, consulta y contesta.
@@ -36,5 +38,6 @@ class AssistantAIQuestion(models.Model):
             line = str(escape(line))
             line = TITLE.sub(r"**\1**", line)
             line = BULLET.sub("• ", line)
-            lines.append(Markup(BOLD.sub(r"<strong>\1</strong>", line)))
+            line = CODE.sub(r"\1", BOLD.sub(r"<strong>\1</strong>", line))
+            lines.append(Markup(ITALIC.sub(r"<em>\1</em>", line)))
         return Markup("<p>%s</p>") % Markup("<br/>").join(lines)

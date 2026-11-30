@@ -1,6 +1,8 @@
 from odoo import models
 from odoo.exceptions import AccessError
 
+from odoo.addons.incoespacio_assistant_ai_data.models.question import NO_LINK
+
 from odoo.addons.incoespacio_assistant_ai_catalog.models.question import (
     CatalogError,
     _in_db,
@@ -27,6 +29,12 @@ class AssistantAIQuestion(models.Model):
 
     def _tool_query(self, env, que="", filtros=None, agrupar="", sumar=None, **kw):
         entry = self._catalog().get(que, {})
+        bad = [n for n in sumar or [] if n in entry.get("no_sum", ())]
+        if bad:
+            return {
+                "error": "%s no se suma (es un precio o un %%): suma importes; cada grupo"
+                " trae ya su precio medio o su %%." % ", ".join(bad)
+            }
         sumar = self._with_ratio_parts(entry, sumar)
         try:
             self._check_required(que, filtros, agrupar, kw.get("orden"))
@@ -55,7 +63,7 @@ class AssistantAIQuestion(models.Model):
         Model, links = env[entry["model"]], []
         for label in self._labels(agrupar):
             field = Model._fields.get(entry["fields"].get(label, ("",))[0])
-            if not field or field.type != "many2one":
+            if not field or field.type != "many2one" or field.comodel_name in NO_LINK:
                 continue
             Comodel = env[field.comodel_name]
             names = list(
@@ -69,6 +77,16 @@ class AssistantAIQuestion(models.Model):
         if links:
             result["_links"] = links
         return result
+
+    def _clean(self, row, entry, known, wanted, hidden):
+        # Los enlaces de las columnas pedidas que son un registro (la obra de
+        # una factura, el proveedor de un gasto…), salvo las que no puede ver.
+        clean = super()._clean(row, entry, known, wanted, hidden)
+        refs = row.get("_m2o") or {}
+        keep = {known[label][0] for label in wanted if label not in hidden}
+        if refs:
+            clean["_m2o"] = {name: ref for name, ref in refs.items() if name in keep}
+        return clean
 
     def _query(self, env, que, filtros, campos, orden, descendente, limite):
         # Sin «campos», los de «default» de la entrada si los tiene: los caros de
