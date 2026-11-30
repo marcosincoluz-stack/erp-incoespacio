@@ -47,6 +47,17 @@ cuántas acabaron «Pendiente de revisar» y por qué.
 producción. En la demo se prueba el script, pero los números no valen. Con la
 tabla se decide si hace falta el sprint 4 y dónde apretar.
 
+**Probado en la demo (30-11-2026):**
+- De los 12 PDF de muestra, Gemini rechazó 5 como «DOCUMENTO DE PRUEBA», y
+  es correcto. Los otros 7 se leyeron, se confirmaron sus contactos y se
+  contabilizaron. En dos se simuló una corrección a mano: una cambiando la
+  referencia y otra cambiando un precio.
+- El script marcó justo esas dos: «número» en la primera y «total, líneas» en
+  la segunda. Las otras 5 salieron bien en todos los campos.
+- **Céntimo de redondeo:** Odoo redondea el IVA sobre el total y algunas
+  facturas lo redondean línea a línea, así que el total puede variar 1
+  céntimo. Ese céntimo cuenta como acierto, porque el OCR leyó bien.
+
 ## Sprint 2 — Decirle quiénes somos
 
 - Al principio de las instrucciones: «Nuestra empresa es <nombre>, con CIF
