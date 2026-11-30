@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -5,7 +6,10 @@ import requests
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
 
-from odoo.addons.incoespacio_ai_core.models.ai_ocr_service import AiOcrService
+from odoo.addons.incoespacio_ai_core.models.ai_ocr_service import (
+    AiOcrService,
+    company_context,
+)
 
 
 class TestAiOcrService(TransactionCase):
@@ -75,3 +79,31 @@ class TestAiOcrService(TransactionCase):
         with self.assertRaises(UserError):
             AiOcrService.analyze_invoice_document(self.env, b"hola", "a.pdf")
         self.assertEqual(AiOcrService.complete_json(self.env, "hola"), {})
+
+    def _sent_prompt(self, **kwargs):
+        response = MagicMock(status_code=200)
+        response.json.return_value = {
+            "candidates": [{"content": {"parts": [{"text": "{}"}]}}]
+        }
+        with patch.object(AiOcrService, "_new_session") as session:
+            session.return_value.post.return_value = response
+            AiOcrService.analyze_invoice_document(self.env, b"hola", "a.pdf", **kwargs)
+        body = session.return_value.post.call_args.kwargs["json"]
+        return body["systemInstruction"]["parts"][0]["text"]
+
+    def test_prompt_says_who_we_are(self):
+        # Sin crear empresas: base_vat (l10n_es) rechaza CIF inventados.
+        one = SimpleNamespace(name="Empresa Uno SL", vat="ESA11111111")
+        two = SimpleNamespace(name="Empresa Dos SL", vat="ESB22222222")
+        self.assertIn("Empresa Uno SL, CIF ESA11111111", self._sent_prompt(company=one))
+        prompt = self._sent_prompt(company=two)
+        self.assertIn("Empresa Dos SL, CIF ESB22222222", prompt)
+        self.assertNotIn("A11111111", prompt)
+        # Sin empresa usa la activa.
+        self.assertTrue(
+            self._sent_prompt().startswith(company_context(self.env.company))
+        )
+
+    def test_prompt_without_company_vat(self):
+        nameless = SimpleNamespace(name="Sin CIF SL", vat=False)
+        self.assertNotIn("NUESTRA EMPRESA", self._sent_prompt(company=nameless))

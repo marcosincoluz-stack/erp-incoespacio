@@ -114,6 +114,17 @@ Debes responder ÚNICAMENTE un objeto JSON válido con la siguiente estructura e
 """
 
 
+def company_context(company):
+    """Quiénes somos, para que no confunda emisor y receptor."""
+    if not company or not company.vat:
+        return ""
+    return (
+        f"NUESTRA EMPRESA: {company.name}, CIF {company.vat}. Casi siempre es el "
+        "RECEPTOR (factura de proveedor). Si el documento lo emite ella, ponla "
+        "como emisor: no inventes ni intercambies emisor y receptor.\n"
+    )
+
+
 class AiOcrService:
     """Servicio para interactuar con la API de Google Gemini para extracción de facturas."""
 
@@ -236,7 +247,7 @@ class AiOcrService:
         return json.loads(clean)
 
     @classmethod
-    def analyze_invoice_document(cls, env, file_bytes, filename=""):
+    def analyze_invoice_document(cls, env, file_bytes, filename="", company=None):
         if cls.is_pdf_encrypted(file_bytes):
             raise UserError(
                 "El archivo PDF está protegido con contraseña. "
@@ -256,7 +267,7 @@ class AiOcrService:
                         )
                     },
                 ],
-                INVOICE_PROMPT_SYSTEM,
+                company_context(company or env.company) + INVOICE_PROMPT_SYSTEM,
                 45,
             )
         except UserError:

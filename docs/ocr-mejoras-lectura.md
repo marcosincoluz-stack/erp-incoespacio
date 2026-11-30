@@ -61,8 +61,13 @@ tabla se decide si hace falta el sprint 4 y dónde apretar.
 ## Sprint 2 — Decirle quiénes somos
 
 - Al principio de las instrucciones: «Nuestra empresa es <nombre>, con CIF
-  <CIF>. En facturas de proveedor es siempre el RECEPTOR, nunca el emisor». El
-  nombre y el CIF salen de la empresa con la que se lee la factura.
+  <CIF>. Casi siempre es el RECEPTOR. Si el documento lo emite ella, ponla como
+  emisor: no inventes ni intercambies emisor y receptor». El nombre y el CIF
+  salen de la empresa de la factura que se lee.
+- **No se dice «siempre receptor»:** el OCR por correo
+  (`incoespacio_invoice_ocr_mail`) también recibe facturas emitidas por
+  nosotros y las pasa a factura de venta. Forzar «receptor» las estropearía.
+- Si la empresa no tiene CIF, no se añade nada.
 - Así deja de confundir emisor y receptor, que hoy solo se descubre después
   (control de «discrepancia de empresa»).
 - Solo el nombre y el CIF de la empresa: ni clientes ni proveedores.

@@ -160,7 +160,9 @@ class AccountMove(models.Model):
         from odoo.addons.incoespacio_ai_core.models.ai_ocr_service import AiOcrService
 
         try:
-            data = AiOcrService.analyze_invoice_document(self.env, file_bytes, filename)
+            data = AiOcrService.analyze_invoice_document(
+                self.env, file_bytes, filename, company=self.company_id
+            )
             self.ocr_raw_extracted_json = json.dumps(data, ensure_ascii=False)
         except Exception as e:
             self.write({"ocr_status": "error", "ocr_error_message": str(e)})
