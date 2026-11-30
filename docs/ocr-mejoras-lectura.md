@@ -87,6 +87,28 @@ tabla se decide si hace falta el sprint 4 y dónde apretar.
 - Tests: el esquema se carga y se envía, y una respuesta con el esquema se
   aplica igual que ahora.
 
+**Hecho (30-11-2026):**
+- **Qué cambia:** solo la lectura de facturas manda el esquema
+  (`response_schema`). Las demás llamadas de texto a Gemini (`complete_json`)
+  siguen como estaban.
+- **Obligatorio en el esquema:**
+  - `es_factura_valida`, `es_multifactura` y los bloques `emisor`, `receptor`,
+    `factura`, `lineas` y `pago`;
+  - los 5 campos de cada línea;
+  - en cada trozo de una multifactura, `factura` y `paginas`.
+- **Opcional:** el resto de campos, que pueden llegar a `null`. La lista de
+  líneas puede ir vacía.
+- **El ejemplo de JSON se queda en las instrucciones:** no molesta y, si se
+  quita el esquema, todo sigue funcionando igual.
+- **Probado con Gemini en la demo:**
+  - leyó los 12 PDF con el esquema, sin errores;
+  - los totales y las líneas salen igual que en la lectura sin esquema;
+  - el recorrido completo (leer, aplicar y crear el borrador) cuadra.
+- **Diferencia con antes:** los campos vacíos llegan como `null` en vez de
+  `""`. El código ya los trataba igual (`or ""`, `or 0.0`).
+- **Sin cambio:** Gemini sigue rechazando unas veces sí y otras no los PDF
+  marcados «DOCUMENTO DE PRUEBA». Con facturas reales no aplica.
+
 ## Sprint 4 — Segunda lectura solo cuando no cuadra
 
 Solo si la medición del sprint 1 dice que el total o el IVA fallan a menudo.
