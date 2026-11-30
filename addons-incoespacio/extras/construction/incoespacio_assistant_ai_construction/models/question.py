@@ -5,7 +5,12 @@ MAX_JOBS = 5
 # Coste y margen salen de las facturas de proveedor: con menos permiso se
 # calcularían solo con las que ve cada uno y el número engañaría.
 FULL_COST = "account.group_account_invoice"
-COST_FIELDS = ("amount_job_cost", "amount_job_margin")
+COST_FIELDS = (
+    "amount_job_cost",
+    "amount_job_margin",
+    "amount_cost_unassigned",
+    "amount_cost_ahead",
+)
 JOB_FIELDS = [
     "name",
     "partner_id",
@@ -16,6 +21,8 @@ JOB_FIELDS = [
     "amount_job_cost",
     "amount_job_margin",
     "amount_job_po",
+    "amount_cost_unassigned",  # el importe de lo que no tiene partida
+    "amount_cost_ahead",  # gastado en partidas aún sin avance
     "certification_count",
 ]
 
@@ -299,7 +306,9 @@ JOB_SPEC = {
     "description": (
         "Cómo va una obra: cliente, presupuesto sin IVA, certificado a origen, "
         "coste, margen, comprometido en compras, última certificación y facturas "
-        "de proveedor sin partida. Como mucho 5 obras que coincidan."
+        "de proveedor sin partida (cuántas y su importe, amount_cost_unassigned)"
+        " y lo gastado en partidas aún sin avance (amount_cost_ahead)."
+        " Como mucho 5 obras que coincidan."
     ),
     "parameters": {
         "type": "object",

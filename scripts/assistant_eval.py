@@ -55,7 +55,7 @@ CASES = [
     # que encontrar sola cada causa preparada.
     (elena, "¿Por qué va mal la obra Vivienda Mayor?", [T("pavimento"), N(1450), N(1200)]),
     (elena, "¿Por qué el pavimento de Vivienda Mayor tiene sobrecoste?", [T(pavimento_vendor)]),
-    (elena, "¿Por qué la Oficina diáfana tiene tan poco margen?", [T("particiones")]),
+    (elena, "¿Por qué la Oficina diáfana tiene tan poco margen?", [T("techo")]),  # capítulo «Particiones y techos»
     (elena, "¿Qué riesgo ves en la Cafetería Plaza?", [T("comprometid")]),
     (elena, "¿Por qué va mal Albañilería en Clínica dental Centro?", [T("objetivo"), N(4490)]),
 ]
