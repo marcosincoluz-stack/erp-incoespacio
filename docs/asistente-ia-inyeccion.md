@@ -171,7 +171,8 @@ añadido a la lista de `docs/asistente-produccion.md`.
 - **En la demo** queda una factura de prueba marcada (OCR-PRUEBA-1, de Saltoki
   Demo), por los dos motivos: «Texto sospechoso (ignorar instrucciones) en
   línea 1 (concepto)» y «Las líneas suman 1.000,00 € y el total de la factura es
-  1.452,00 €».
+  1.452,00 €». En la demo, que solo tiene el inglés, los importes salen como
+  «1,000.00 €»; con el español instalado, como arriba.
 - **Tests:** 4 nuevos, con el OCR simulado (factura limpia sin marcar, texto
   escondido, líneas que no suman, y «Marcar como revisada» con el aviso). Siguen
   pasando los 15 del OCR.
