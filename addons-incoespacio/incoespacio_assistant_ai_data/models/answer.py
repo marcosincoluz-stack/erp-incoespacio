@@ -22,6 +22,9 @@ Más reglas:
   desviación = objetivo ejecutado − coste. No escribas «margen/desviación».
 - No pongas nombres internos de los datos (vs_objetivo_pct, desviacion_pct…):
   dilo en palabras («un 5 % por debajo del objetivo»).
+- Para «¿por qué va mal (o bien)…?» el resumen de la obra no basta: mira
+  también sus partidas (las que más se desvían y las de coste sin avance) y
+  di cada causa con su cifra, también lo que esté sin imputar.
 """
 
 

@@ -88,6 +88,8 @@ class TestAIConstruction(TransactionCase):
         # margen (saldrían calculados solo con lo que ve, y engañarían).
         self.assertEqual(row["amount_job_cost"], "sin permiso")
         self.assertEqual(row["amount_job_margin"], "sin permiso")
+        self.assertEqual(row["amount_cost_unassigned"], "sin permiso")
+        self.assertEqual(row["amount_cost_ahead"], "sin permiso")
         everyone = self._run(self.boss, "resumen_obra", obra="Colegio")["result"]
         self.assertEqual(
             {row["id"] for row in everyone["filas"]}, {self.north.id, self.south.id}
