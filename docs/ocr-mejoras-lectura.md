@@ -126,11 +126,25 @@ Solo si la medición del sprint 1 dice que el total o el IVA fallan a menudo.
 - Tests, con Gemini simulado: la segunda lectura que cuadra arregla la factura,
   la que no cuadra la deja pendiente, y nunca hay una tercera lectura.
 
+**Aplazado (30-11-2026):** con 7 facturas de prueba la medición no justifica
+la segunda lectura. Se decide con unas semanas de facturas reales
+(`docs/asistente-produccion.md`, paso 4.5).
+
 ## Sprint 5 — Cerrar
 
 - Repetir la medición del sprint 1 con lo que haya y comparar.
 - Tests del OCR (los 79 de los módulos de OCR) y CI completa.
 - Documentación de producción y wiki («Qué hace el OCR con cada factura»).
+
+**Cerrado (30-11-2026):**
+- **Medición repetida en la demo:** sale lo mismo. Son las mismas 7 facturas
+  y el esquema lee igual (sprint 3).
+- **Tests:** los 91 de los módulos del OCR pasan, y la CI completa también
+  (394 tests, sin fallos).
+- **Documentación:**
+  - `docs/asistente-produccion.md`: la rama, y medir tras unas semanas;
+  - la wiki tiene una página nueva, `compras/ocr-que-hace.md`.
+- **Pendiente:** el sprint 4, cuando haya datos reales.
 
 ## Riesgos
 

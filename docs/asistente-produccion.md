@@ -12,6 +12,7 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
 | Coste objetivo | Cambiar la cantidad no devuelve el P.U. a la tarifa (2 tests que fallaban) | `fix-bc3-planned-cost-precio` |
 | Márgenes | Previsión, desviación con coste adelantado y margen real total (`docs/margenes-correccion.md`) | por crear desde `main` |
 | IncoBot | Todos los módulos del asistente, `server-backend` (OCA, para `base_user_role`), responsable de obra al confirmar, montaje de la wiki y documentación | `feat-assistant` |
+| OCR: leer mejor | El OCR sabe quiénes somos, esquema estricto de la respuesta y `scripts/ocr_measure.py` (`docs/ocr-mejoras-lectura.md`). No hay que instalar ni actualizar nada: basta con el reinicio del paso 7 | `feat-ocr-lectura` |
 
 ## 2. En el servidor
 
@@ -46,6 +47,10 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
 2. Preguntar algo en el chat de IncoBot como administrador («¿qué facturas de proveedor hay en borrador?»).
 3. Al día siguiente, a las 8:00 (hora de Madrid, solo laborables), sale el primer resumen de avisos.
 4. Revisar IncoBot > Configuración > Lo que IncoBot no sabe tras unos días.
+5. **OCR:** tras unas semanas de facturas reales, medir dónde falla y decidir si hace falta la segunda lectura (sprint 4 de `docs/ocr-mejoras-lectura.md`):
+   ```
+   docker exec -i incoespacio_web odoo shell -d <base> --no-http < scripts/ocr_measure.py
+   ```
 
 ## 5. Si algo va mal
 

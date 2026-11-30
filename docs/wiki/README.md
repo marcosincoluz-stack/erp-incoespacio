@@ -8,6 +8,7 @@ Cómo se hacen las cosas en el ERP de Incoespacio, paso a paso. Una página por 
 
 ## Compras y facturas de proveedor
 
+- [Qué hace el OCR con cada factura](compras/ocr-que-hace.md)
 - [Facturas del OCR para revisar](compras/facturas-ocr-revisar.md)
 
 ## IncoBot
