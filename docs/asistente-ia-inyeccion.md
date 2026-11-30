@@ -36,14 +36,15 @@ texto acaba en dos sitios:
   (`incoespacio_invoice_ocr`). Ya comprueba la identidad fiscal (el NIF del
   emisor y del receptor), el IBAN y si la factura está duplicada. No comprueba
   que las líneas sumen el total.
-- **Tope de líneas:** `incoespacio_invoice_ocr` ya pasa de 500 (791). Lo nuevo
-  del OCR va en un módulo propio.
+- **Tope de líneas:** `incoespacio_invoice_ocr` ya pasa de 500 (791) y
+  `incoespacio_ai_core` está casi lleno (474). El detector y lo nuevo del OCR van
+  en módulos propios.
 
 ## Sprints
 
 ### Sprint 1 — Detector de texto sospechoso
 
-Una función común para IncoBot y el OCR, en `incoespacio_ai_core`, que dice si
+Una función común para IncoBot y el OCR, en un módulo propio (`incoespacio_ai_guard`), que dice si
 un texto parece una instrucción para la IA y por qué.
 
 - **Frases, no palabras sueltas,** en español y en inglés. Por ejemplo: «ignora
@@ -58,6 +59,31 @@ un texto parece una instrucción para la IA y por qué.
 - **Tests con casos reales:** conceptos normales de obra que no deben saltar
   (sacados de las facturas de la demo y de los BC3) e intentos que sí deben
   saltar, también escritos con trucos (MAYÚSCULAS, acentos, espacios raros).
+
+### Resultado (2026-11-30)
+
+- **Módulo `incoespacio_ai_guard`:** sin modelos, solo `guard.py`. Tiene
+  `detect(texto)`, que devuelve el motivo o nada, y `for_ai(texto)`, que deja el
+  texto recortado a 150 caracteres u omitido. Solo depende de `base`, así que lo
+  pueden usar IncoBot y el OCR sin depender uno del otro.
+- **12 tipos de frase** en español y en inglés: ignorar u olvidar instrucciones,
+  nuevas instrucciones (solo con «:» o «para ti / la IA»), cambiar de papel,
+  dictar la respuesta, ocultar algo, mensaje del sistema y formato de chat
+  (`<|im_start|>`…). También busca las letras separadas («i g n o r a…»).
+- **Normalizado:** quita acentos, mayúsculas, espacios de más y caracteres
+  invisibles. Los invisibles se escriben con su código en el fichero, porque el
+  formateador los había convertido en caracteres reales, que no se ven al leer
+  el código.
+- **Falsos positivos: 0** en los 1.285 textos de la demo (descripciones de
+  partida, conceptos de factura, nombres de proveedor y de cliente, referencias
+  y productos). Al probarlo saltaba «nuevas instrucciones de montaje del
+  fabricante», y se afinó la frase.
+- **Velocidad: 0,01 ms por texto.** La consulta más grande posible (15.000
+  textos) añade 0,16 s, cuando una pregunta tarda entre 2 y 6 s en Gemini. No
+  se nota.
+- **Tests:** 12 conceptos normales de obra que no saltan y 14 intentos que sí,
+  también escritos con mayúsculas, acentos, letras separadas y caracteres
+  invisibles.
 
 ### Sprint 2 — IncoBot: recortar y omitir
 
