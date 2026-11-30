@@ -1,0 +1,320 @@
+{
+  "type": "OBJECT",
+  "properties": {
+    "es_factura_valida": {
+      "type": "BOOLEAN"
+    },
+    "es_multifactura": {
+      "type": "BOOLEAN"
+    },
+    "motivo": {
+      "type": "STRING",
+      "nullable": true
+    },
+    "emisor": {
+      "type": "OBJECT",
+      "properties": {
+        "cif": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "nombre": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "direccion": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "codigo_postal": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "ciudad": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "pais": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "telefono": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "email": {
+          "type": "STRING",
+          "nullable": true
+        }
+      }
+    },
+    "receptor": {
+      "type": "OBJECT",
+      "properties": {
+        "cif": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "nombre": {
+          "type": "STRING",
+          "nullable": true
+        }
+      }
+    },
+    "factura": {
+      "type": "OBJECT",
+      "properties": {
+        "numero": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "fecha_emision": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "fecha_vencimiento": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "moneda": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "base_imponible_total": {
+          "type": "NUMBER",
+          "nullable": true
+        },
+        "iva_total": {
+          "type": "NUMBER",
+          "nullable": true
+        },
+        "retencion_irpf_porcentaje": {
+          "type": "NUMBER",
+          "nullable": true
+        },
+        "retencion_irpf_cuota": {
+          "type": "NUMBER",
+          "nullable": true
+        },
+        "total": {
+          "type": "NUMBER",
+          "nullable": true
+        }
+      }
+    },
+    "lineas": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "descripcion": {
+            "type": "STRING",
+            "nullable": true
+          },
+          "cantidad": {
+            "type": "NUMBER",
+            "nullable": true
+          },
+          "precio_unitario": {
+            "type": "NUMBER",
+            "nullable": true
+          },
+          "porcentaje_iva": {
+            "type": "NUMBER",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "NUMBER",
+            "nullable": true
+          }
+        },
+        "required": [
+          "descripcion",
+          "cantidad",
+          "precio_unitario",
+          "porcentaje_iva",
+          "subtotal"
+        ]
+      }
+    },
+    "pago": {
+      "type": "OBJECT",
+      "properties": {
+        "iban": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "banco": {
+          "type": "STRING",
+          "nullable": true
+        }
+      }
+    },
+    "documentos_particionados": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "emisor": {
+            "type": "OBJECT",
+            "properties": {
+              "cif": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "nombre": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "direccion": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "codigo_postal": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "ciudad": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "pais": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "telefono": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "email": {
+                "type": "STRING",
+                "nullable": true
+              }
+            }
+          },
+          "receptor": {
+            "type": "OBJECT",
+            "properties": {
+              "cif": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "nombre": {
+                "type": "STRING",
+                "nullable": true
+              }
+            }
+          },
+          "factura": {
+            "type": "OBJECT",
+            "properties": {
+              "numero": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "fecha_emision": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "fecha_vencimiento": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "moneda": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "base_imponible_total": {
+                "type": "NUMBER",
+                "nullable": true
+              },
+              "iva_total": {
+                "type": "NUMBER",
+                "nullable": true
+              },
+              "retencion_irpf_porcentaje": {
+                "type": "NUMBER",
+                "nullable": true
+              },
+              "retencion_irpf_cuota": {
+                "type": "NUMBER",
+                "nullable": true
+              },
+              "total": {
+                "type": "NUMBER",
+                "nullable": true
+              }
+            }
+          },
+          "lineas": {
+            "type": "ARRAY",
+            "items": {
+              "type": "OBJECT",
+              "properties": {
+                "descripcion": {
+                  "type": "STRING",
+                  "nullable": true
+                },
+                "cantidad": {
+                  "type": "NUMBER",
+                  "nullable": true
+                },
+                "precio_unitario": {
+                  "type": "NUMBER",
+                  "nullable": true
+                },
+                "porcentaje_iva": {
+                  "type": "NUMBER",
+                  "nullable": true
+                },
+                "subtotal": {
+                  "type": "NUMBER",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "descripcion",
+                "cantidad",
+                "precio_unitario",
+                "porcentaje_iva",
+                "subtotal"
+              ]
+            }
+          },
+          "pago": {
+            "type": "OBJECT",
+            "properties": {
+              "iban": {
+                "type": "STRING",
+                "nullable": true
+              },
+              "banco": {
+                "type": "STRING",
+                "nullable": true
+              }
+            }
+          },
+          "paginas": {
+            "type": "ARRAY",
+            "items": {
+              "type": "INTEGER"
+            }
+          }
+        },
+        "required": [
+          "factura",
+          "paginas"
+        ]
+      }
+    }
+  },
+  "required": [
+    "es_factura_valida",
+    "es_multifactura",
+    "emisor",
+    "receptor",
+    "factura",
+    "lineas",
+    "pago"
+  ]
+}
