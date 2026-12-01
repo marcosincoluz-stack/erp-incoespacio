@@ -359,7 +359,8 @@ class BC3ImportWizard(models.TransientModel):
                     factor * rend * self._concept_price(child, concepts, tree, prices)
                 )
             lines.append((child, amount))
-        prices[code] = sum(amt for _, amt in lines)
+        # Presto exporta descompuestos "plantilla" con rendimiento 0: el precio está en ~C.
+        prices[code] = sum(amt for _, amt in lines) or prices[code]
         return prices[code]
 
     def _create_partida(
