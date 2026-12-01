@@ -2,11 +2,12 @@
 
 Estos directorios **van en Git**. No uses submódulos ni clones sueltos en el servidor: `git clone` del ERP ya trae lo que Odoo necesita para arrancar.
 
-Congelados desde la rama `17.0` de cada repo OCA el **2026-10-08** (salvo `server-backend`, el **2026-11-26**, para `base_user_role`). `OCA/web` está en `web-oca` porque así lo espera `addons_path` en `config/odoo.conf`.
+Congelados desde la rama `17.0` de cada repo OCA el **2026-10-08** (salvo `server-backend`, el **2026-11-26**, para `base_user_role`, y `account-financial-tools`, el **2026-12-01**, para `account_asset_management`). `OCA/web` está en `web-oca` porque así lo espera `addons_path` en `config/odoo.conf`.
 
 | Carpeta | Origen |
 | :--- | :--- |
 | `account-financial-reporting` | https://github.com/OCA/account-financial-reporting |
+| `account-financial-tools` | https://github.com/OCA/account-financial-tools |
 | `account-payment` | https://github.com/OCA/account-payment |
 | `account-reconcile` | https://github.com/OCA/account-reconcile |
 | `bank-payment` | https://github.com/OCA/bank-payment |

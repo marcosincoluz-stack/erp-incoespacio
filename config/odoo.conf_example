@@ -3,6 +3,7 @@ admin_passwd =
 addons_path = 
     /mnt/extra-addons,
     /mnt/extra-addons/account-financial-reporting,
+    /mnt/extra-addons/account-financial-tools,
     /mnt/extra-addons/server-ux,
     /mnt/extra-addons/server-backend,
     /mnt/extra-addons/reporting-engine,
