@@ -49,7 +49,7 @@ class TestFacturae(TransactionCase):
 
     def test_parse_sample(self):
         data = parse(self._xml())
-        self.assertEqual(data["emisor"]["cif"], "B11111111")
+        self.assertEqual(data["emisor"]["cif"], "B12345674")
         self.assertEqual(data["receptor"]["cif"], "B25962432")
         self.assertEqual(data["factura"]["numero"], "FA-104")
         self.assertEqual(data["factura"]["total"], 121.0)
@@ -71,7 +71,7 @@ class TestFacturae(TransactionCase):
         move = moves
         self.assertEqual(move.move_type, "in_invoice")
         self.assertEqual(move.ref, "FA-104")
-        self.assertIn("11111111", move.partner_id.vat or "")
+        self.assertIn("12345674", move.partner_id.vat or "")
         self.assertAlmostEqual(move.amount_total, 121.0, places=2)
         self.assertIn("P260285", " ".join(move.invoice_line_ids.mapped("name")))
         self.assertEqual(move.ocr_status, "done")
@@ -90,7 +90,7 @@ class TestFacturae(TransactionCase):
 
     def test_same_number_and_cif_is_duplicate(self):
         partner = self.env["res.partner"].create(
-            {"name": "Fontaneria Prueba SL", "vat": "B11111111", "supplier_rank": 1}
+            {"name": "Fontaneria Prueba SL", "vat": "B12345674", "supplier_rank": 1}
         )
         existing = self.env["account.move"].create(
             {

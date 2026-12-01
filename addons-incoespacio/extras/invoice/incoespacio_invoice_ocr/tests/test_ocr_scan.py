@@ -246,10 +246,12 @@ class TestOcrScan(TransactionCase):
     def test_new_partner_blocks_post_until_reviewed(self):
         move = self._bill()
         partner, created = move._find_or_create_partner(
-            {"cif": "B99999999", "nombre": "Proveedor sin ficha"},
+            {"cif": "-B12345674", "nombre": "Proveedor sin ficha"},
             is_supplier=True,
         )
         self.assertTrue(created)
+        self.assertEqual(partner.vat, "ESB12345674")
+        self.assertEqual(partner.country_id.code, "ES")
         self.assertTrue(partner.ocr_pending_review)
         known, created_known = move._find_or_create_partner(
             {"cif": "B12345678", "nombre": "Proveedor OCR"},
@@ -276,6 +278,25 @@ class TestOcrScan(TransactionCase):
         ]
         move.action_post()
         self.assertEqual(move.state, "posted")
+
+    def test_foreign_nif_has_no_es_prefix(self):
+        move = self._bill()
+        partner, created = move._find_or_create_partner(
+            {"cif": "99FOREIGN", "nombre": "Proveedor Extranjero", "pais": "Narnia"},
+            is_supplier=True,
+        )
+        self.assertTrue(created)
+        self.assertEqual(partner.vat, "99FOREIGN")
+        self.assertFalse(partner.country_id)
+
+    def test_existing_partner_matches_es_prefix(self):
+        move = self._bill()
+        known, created = move._find_or_create_partner(
+            {"cif": "ES-B12345678", "nombre": "Otro nombre"},
+            is_supplier=True,
+        )
+        self.assertFalse(created)
+        self.assertEqual(known, self.partner)
 
     def _apply_line(self, line):
         move = self._bill()

@@ -8,6 +8,8 @@ from schwifty.exceptions import SchwiftyException
 from odoo import models, _
 
 _logger = logging.getLogger(__name__)
+_SPAIN = ("es", "esp", "españa", "espana", "spain")
+_ES_VAT = re.compile(r"^(?:[A-Z]\d{7}[0-9A-J]|\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$")
 
 
 class AccountMove(models.Model):
@@ -50,12 +52,7 @@ class AccountMove(models.Model):
                 return False
 
         # Si no hay discrepancia o se ha forzado manualmente, limpiar estados de discrepancia
-        self.write(
-            {
-                "ocr_company_mismatch": False,
-                "ocr_mismatch_details": False,
-            }
-        )
+        self.write({"ocr_company_mismatch": False, "ocr_mismatch_details": False})
 
         if not is_customer:
             partner, was_created = self._find_or_create_partner(
@@ -159,13 +156,19 @@ class AccountMove(models.Model):
     def _find_or_create_partner(self, data, is_supplier):
         cif = (data.get("cif") or "").strip().upper()
         nombre = (data.get("nombre") or "").strip()
+        country_name = (data.get("pais") or "").strip()
         partner_obj = self.env["res.partner"]
-
+        body = self._clean_vat(cif)
+        spanish = country_name.lower() in _SPAIN or (
+            not country_name and bool(body and _ES_VAT.match(body))
+        )
         if cif:
-            cif_clean = re.sub(r"[^A-Za-z0-9]", "", cif)
-            partner = partner_obj.search(
-                ["|", ("vat", "=ilike", cif), ("vat", "=ilike", cif_clean)], limit=1
-            )
+            prefixed = "ES" + body if body else ""
+            values = list(dict.fromkeys(v for v in (cif, body, prefixed) if v))
+            domain = ["|"] * (len(values) - 1) + [
+                ("vat", "=ilike", value) for value in values
+            ]
+            partner = partner_obj.search(domain, limit=1)
             if partner:
                 return partner, False
         if nombre:
@@ -181,7 +184,7 @@ class AccountMove(models.Model):
                 if is_supplier
                 else _("Cliente Nuevo (OCR IA)")
             ),
-            "vat": cif or False,
+            "vat": ("ES" + body) if spanish and body else (cif or False),
             "is_company": True,
             "customer_rank": 0 if is_supplier else 1,
             "supplier_rank": 1 if is_supplier else 0,
@@ -196,13 +199,15 @@ class AccountMove(models.Model):
                     "email": (data.get("email") or "").strip() or False,
                 }
             )
-            country_name = (data.get("pais") or "").strip()
-            if country_name:
-                country = self.env["res.country"].search(
-                    [("name", "=ilike", country_name)], limit=1
-                )
-                if country:
-                    vals["country_id"] = country.id
+        country = (
+            self.env["res.country"].search([("name", "=ilike", country_name)], limit=1)
+            if country_name
+            else self.env["res.country"]
+        )
+        if not country and spanish:
+            country = self.env.ref("base.es")
+        if country:
+            vals["country_id"] = country.id
         vals["ocr_pending_review"] = True
         return partner_obj.create(vals), True
 
@@ -239,20 +244,18 @@ class AccountMove(models.Model):
         number_field = (
             "name" if self.move_type in ("out_invoice", "out_refund") else "ref"
         )
-        domain = [
-            ("id", "!=", self.id),
-            ("partner_id", "=", partner.id),
-            (number_field, "=ilike", ref.strip()),
-            ("move_type", "=", self.move_type),
-            ("state", "!=", "cancel"),
-        ]
-        match = self.search(domain, limit=1)
-        if match:
-            self.is_duplicate_detected = True
-            self.duplicate_move_id = match.id
-        else:
-            self.is_duplicate_detected = False
-            self.duplicate_move_id = False
+        match = self.search(
+            [
+                ("id", "!=", self.id),
+                ("partner_id", "=", partner.id),
+                (number_field, "=ilike", ref.strip()),
+                ("move_type", "=", self.move_type),
+                ("state", "!=", "cancel"),
+            ],
+            limit=1,
+        )
+        self.is_duplicate_detected = bool(match)
+        self.duplicate_move_id = match.id
 
     def _process_iban_verification(self, partner, raw_iban, bank_name=None):
         self.ensure_one()
@@ -287,7 +290,4 @@ class AccountMove(models.Model):
             iban_valid = IBAN(clean_iban).is_valid
         except SchwiftyException:
             iban_valid = False
-        if iban_valid:
-            self.ocr_iban_status = "new"
-        else:
-            self.ocr_iban_status = "none"
+        self.ocr_iban_status = "new" if iban_valid else "none"

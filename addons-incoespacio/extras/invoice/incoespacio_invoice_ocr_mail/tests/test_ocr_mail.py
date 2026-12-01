@@ -170,7 +170,7 @@ class TestOcrMail(TransactionCase):
 
     def test_emisor_company_becomes_customer_invoice(self):
         move = self._mail_move()
-        move._apply_ai_extracted_data(self._data("B25962432", "B12345678", "C-1"))
+        move._apply_ai_extracted_data(self._data("B25962432", "B12345674", "C-1"))
         self.assertEqual(move.move_type, "out_invoice")
         self.assertEqual(move.journal_id.type, "sale")
         self.assertNotEqual(move.partner_id, self.sender)
@@ -180,14 +180,14 @@ class TestOcrMail(TransactionCase):
 
     def test_receptor_company_stays_vendor_bill(self):
         move = self._mail_move()
-        move._apply_ai_extracted_data(self._data("B12345678", "B25962432", "P-1"))
+        move._apply_ai_extracted_data(self._data("B12345674", "B25962432", "P-1"))
         self.assertEqual(move.move_type, "in_invoice")
         self.assertEqual(move.journal_id.type, "purchase")
         self.assertNotEqual(move.partner_id, self.sender)
 
     def test_unknown_or_both_cifs_go_to_review(self):
         unknown = self._mail_move()
-        unknown._apply_ai_extracted_data(self._data("B12345678", "A58818501"))
+        unknown._apply_ai_extracted_data(self._data("B12345674", "A58818501"))
         self.assertEqual(unknown.ocr_status, "review")
         self.assertEqual(unknown.ocr_review_reason, "unknown_type")
         self.assertFalse(
@@ -206,7 +206,7 @@ class TestOcrMail(TransactionCase):
                 "ocr_status": "review",
                 "ocr_review_reason": "unknown_type",
                 "ocr_raw_extracted_json": json.dumps(
-                    self._data("B25962432", "B12345678", "C-2")
+                    self._data("B25962432", "B12345674", "C-2")
                 ),
             }
         )
@@ -247,7 +247,7 @@ class TestOcrMail(TransactionCase):
     def test_company_without_vat_is_explained(self):
         self.env.company.vat = False
         move = self._mail_move()
-        move._apply_ai_extracted_data(self._data("B12345678", "B25962432"))
+        move._apply_ai_extracted_data(self._data("B12345674", "B25962432"))
         self.assertEqual(move.ocr_review_reason, "unknown_type")
         self.assertIn("no tiene CIF", move.message_ids[:1].body)
 
@@ -257,8 +257,8 @@ class TestOcrMail(TransactionCase):
             "es_factura_valida": True,
             "es_multifactura": True,
             "documentos_particionados": [
-                self._data("B12345678", "A58818501", "P-1"),
-                self._data("B25962432", "B12345678", "C-9"),
+                self._data("B12345674", "A58818501", "P-1"),
+                self._data("B25962432", "B12345674", "C-9"),
             ],
         }
         with patch.object(

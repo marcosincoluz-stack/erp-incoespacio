@@ -23,3 +23,18 @@ class TestPartnerFlags(TransactionCase):
         partner.is_supplier = False
         self.assertEqual(partner.customer_rank, 0)
         self.assertEqual(partner.supplier_rank, 0)
+
+    def test_spanish_vat_shows_es_without_dash(self):
+        partner = self.env["res.partner"].create(
+            {"name": "Pintura Prueba SL", "vat": "B44444444", "is_company": True}
+        )
+        shown = partner.with_context(show_vat=True, show_address=1).display_name
+        self.assertTrue(shown.endswith("ESB44444444"))
+        self.assertNotIn("\u2012", shown)
+
+    def test_foreign_vat_keeps_separator(self):
+        partner = self.env["res.partner"].create(
+            {"name": "Haus GmbH", "vat": "99FOREIGN", "is_company": True}
+        )
+        shown = partner.with_context(show_vat=True).display_name
+        self.assertIn("\u2012 99FOREIGN", shown)
