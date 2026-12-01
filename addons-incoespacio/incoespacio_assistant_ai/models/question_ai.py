@@ -20,7 +20,7 @@ _logger = logging.getLogger(__name__)
 
 MAX_ROUNDS = 8  # margen para investigar (preguntas de análisis)
 HISTORY = 3
-TIMEOUT = 60
+TIMEOUT = 30  # cada llamada a Gemini; la pregunta entera, en _limits
 TOOL_TIMEOUT_MS = 5000
 # € por millón de tokens (entrada, salida), de la página de precios de Google
 # (2026-11-27). Están en $: contarlos como € deja el coste algo por encima del
@@ -36,7 +36,7 @@ SYSTEM = """Eres IncoBot Asistente, el asistente del ERP de Incoespacio (Odoo 17
 empresa de construcción y reformas. Hablas con %(user)s. Hoy es %(today)s.
 
 Reglas:
-- Contesta en español, corto y claro, en texto normal (sin HTML ni Markdown).
+- Contesta en español, corto y claro, en texto normal (sin HTML; solo **negrita**).
 - Importes y fechas en formato español: 13.151,70 € y 24/11/2026, también si
   un dato viene escrito de otra forma.
 - Hay dos tipos de pregunta y cada uno tiene su frase cuando no sabes:
@@ -199,7 +199,7 @@ class AssistantAIQuestion(models.Model):
 
     def _run_tool(self, tools, name, args):
         if name not in tools:
-            return {"error": "Herramienta desconocida."}
+            return {"error": "No existe; usa: %s." % ", ".join(tools)}
         method = tools[name][1]
         user_env = self.env(user=self.user_id.id, su=False)
         user_env = user_env(context=dict(user_env.context, lang=self.user_id.lang))

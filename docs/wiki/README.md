@@ -6,6 +6,17 @@ Cómo se hacen las cosas en el ERP de Incoespacio, paso a paso. Una página por 
 
 - [Meter una obra desde un presupuesto de Presto (.bc3)](ventas/importar-bc3.md)
 
+## Compras y facturas de proveedor
+
+- [Qué hace el OCR con cada factura](compras/ocr-que-hace.md)
+- [Facturas del OCR para revisar](compras/facturas-ocr-revisar.md)
+
+## IncoBot
+
+- [Comparar obras con IncoBot](incobot/comparar-obras.md)
+- [Aviso de obra que se desvía](incobot/aviso-desviacion.md)
+- [Los proveedores que más nos hacen ganar](incobot/mejores-proveedores.md)
+
 ## Cómo escribir una página
 
 - Una tarea por página, con un título que diga qué se consigue («Meter una obra…», no «BC3»).

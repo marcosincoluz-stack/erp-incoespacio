@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_move_form_ocr_guard" model="ir.ui.view">
+        <field name="name">account.move.form.ocr.guard</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+          name="action_ocr_reviewed"
+          type="object"
+          string="Marcar como revisada"
+          class="btn btn-secondary"
+          icon="fa-check"
+          invisible="not ocr_suspicious"
+        />
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="ocr_suspicious" invisible="1" />
+                <div class="alert alert-danger mb-2" role="alert" invisible="not ocr_suspicious">
+                    <strong><i
+              class="fa fa-exclamation-triangle me-1"
+              title="Revisar a mano"
+            />REVISAR A MANO: EL OCR HA LEÍDO TEXTO SOSPECHOSO</strong>
+                    <field name="ocr_suspicious_reason" readonly="1" class="d-block" />
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_search_ocr_guard" model="ir.ui.view">
+        <field name="name">account.move.search.ocr.guard</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='draft']" position="before">
+                <filter
+          name="ocr_suspicious"
+          string="Texto sospechoso (OCR)"
+          domain="[('ocr_suspicious', '=', True)]"
+        />
+            </xpath>
+        </field>
+    </record>
+</odoo>

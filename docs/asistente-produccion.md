@@ -12,6 +12,7 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
 | Coste objetivo | Cambiar la cantidad no devuelve el P.U. a la tarifa (2 tests que fallaban) | `fix-bc3-planned-cost-precio` |
 | Márgenes | Previsión, desviación con coste adelantado y margen real total (`docs/margenes-correccion.md`) | por crear desde `main` |
 | IncoBot | Todos los módulos del asistente, `server-backend` (OCA, para `base_user_role`), responsable de obra al confirmar, montaje de la wiki y documentación | `feat-assistant` |
+| OCR: leer mejor | El OCR sabe quiénes somos, esquema estricto de la respuesta y `scripts/ocr_measure.py` (`docs/ocr-mejoras-lectura.md`). No hay que instalar ni actualizar nada: basta con el reinicio del paso 7 | `feat-ocr-lectura` |
 
 ## 2. En el servidor
 
@@ -26,13 +27,13 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
    (`incoespacio_construction_certification` trae una migración: las obras sin responsable quedan con quien las creó.)
 6. **Instalar** IncoBot (`update_modules.py` solo actualiza; esto instala, y las dependencias vienen solas):
    ```
-   docker exec incoespacio_web odoo -i incoespacio_assistant_summary,incoespacio_assistant_invoice,incoespacio_assistant_construction,incoespacio_assistant_ai_wiki,incoespacio_assistant_ai_catalog,incoespacio_assistant_ai_invoice,incoespacio_assistant_ai_construction,incoespacio_assistant_ai_feedback -d <base> --stop-after-init --workers=0 --max-cron-threads=0 --http-port=8098
+   docker exec incoespacio_web odoo -i incoespacio_assistant_summary,incoespacio_assistant_invoice,incoespacio_assistant_construction,incoespacio_assistant_ai_wiki,incoespacio_assistant_ai_catalog,incoespacio_assistant_ai_invoice,incoespacio_assistant_ai_construction,incoespacio_assistant_ai_feedback,incoespacio_assistant_ai_limits,incoespacio_assistant_ai_construction_family,incoespacio_assistant_construction_deviation,incoespacio_assistant_ai_construction_supplier,incoespacio_ai_guard,incoespacio_invoice_ocr_guard -d <base> --stop-after-init --workers=0 --max-cron-threads=0 --http-port=8098
    ```
 7. `docker restart incoespacio_web`.
 
 ## 3. Configurar (IncoBot sigue apagado)
 
-1. **Roles** (Ajustes > Usuarios > Roles): crear los de la empresa y asignar a cada persona. Ver `docs/roles-guia.md`. Decidir quién ve costes y márgenes: hoy, quien tenga **Facturación**.
+1. **Roles** (Ajustes > Usuarios > Roles): crear los de la empresa y asignar a cada persona. Paso a paso en `docs/tutorial-roles-incobot.md` (detalle en `docs/roles-guia.md`). Decidir quién ve costes y márgenes: hoy, quien tenga **Facturación**.
 2. **IncoBot > Configuración > Tipos de aviso**: a qué roles va cada aviso y con qué margen de días.
 3. **Ajustes > IncoBot**:
    - Roles que reciben el resumen de Dirección.
@@ -46,6 +47,10 @@ En este orden (los tres primeros no dependen del asistente y pueden subir antes)
 2. Preguntar algo en el chat de IncoBot como administrador («¿qué facturas de proveedor hay en borrador?»).
 3. Al día siguiente, a las 8:00 (hora de Madrid, solo laborables), sale el primer resumen de avisos.
 4. Revisar IncoBot > Configuración > Lo que IncoBot no sabe tras unos días.
+5. **OCR:** tras unas semanas de facturas reales, medir dónde falla y decidir si hace falta la segunda lectura (sprint 4 de `docs/ocr-mejoras-lectura.md`):
+   ```
+   docker exec -i incoespacio_web odoo shell -d <base> --no-http < scripts/ocr_measure.py
+   ```
 
 ## 5. Si algo va mal
 

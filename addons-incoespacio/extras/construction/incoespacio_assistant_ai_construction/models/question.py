@@ -1,11 +1,16 @@
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import AccessError
 
 MAX_JOBS = 5
 # Coste y margen salen de las facturas de proveedor: con menos permiso se
 # calcularían solo con las que ve cada uno y el número engañaría.
 FULL_COST = "account.group_account_invoice"
-COST_FIELDS = ("amount_job_cost", "amount_job_margin")
+COST_FIELDS = (
+    "amount_job_cost",
+    "amount_job_margin",
+    "amount_cost_unassigned",
+    "amount_cost_ahead",
+)
 JOB_FIELDS = [
     "name",
     "partner_id",
@@ -16,6 +21,8 @@ JOB_FIELDS = [
     "amount_job_cost",
     "amount_job_margin",
     "amount_job_po",
+    "amount_cost_unassigned",  # el importe de lo que no tiene partida
+    "amount_cost_ahead",  # gastado en partidas aún sin avance
     "certification_count",
 ]
 
@@ -124,7 +131,8 @@ PARTIDAS = {
         "margen. Filtra siempre por obra (o por código o descripción para comparar "
         "entre obras). Para «por capítulo», agrupa por capitulo; para un capítulo "
         "concreto, filtra por código (p. ej. «02.»). Desviación = "
-        "objetivo ejecutado − coste (negativo = sobrecoste). Adelantado = gastado "
+        "objetivo ejecutado − coste (negativo = sobrecoste); «va peor» o «va mejor» "
+        "se mide por la desviación o el margen, no por el coste. Adelantado = gastado "
         "en partidas aún sin certificar (no entra en la desviación). Si objetivo = 0 "
         "la obra no tiene coste objetivo: no hay desviación (sale 0) y hay que "
         "decirlo; el margen real sí vale. Para explicar por qué va bien o mal una "
@@ -142,6 +150,13 @@ PARTIDAS = {
     "labels": ["name"],
     "requires": ["obra", "presupuesto", "codigo", "descripcion"],
     "scan": 3000,
+    # Al agrupar se pueden recorrer más (comparar familias en todas las obras).
+    "group_scan": 15000,
+    # Al sumar desviación, cada grupo trae también su % (lo calcula el código).
+    "ratios": {
+        "desviacion_pct": ("desviacion", "objetivo_ejecutado", 100),
+        "margen_pct": ("margen", "certificado", 100),
+    },
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "presupuesto": ("order_id", "El presupuesto de la obra."),
@@ -191,7 +206,11 @@ GASTOS = {
         "Gastos de las obras: cada línea de factura de proveedor publicada, con su "
         "partida (vacía si aún no se ha imputado). De aquí sale el coste de cada "
         "partida: sirve para ver quién facturó, cuándo, a qué precio y qué está sin "
-        "imputar. Las rectificativas (tipo in_refund) restan."
+        "imputar. Las rectificativas (tipo in_refund) restan. Para comparar precios "
+        "de proveedor, agrupa por proveedor sumando importe: cada grupo trae "
+        "precio_medio (importe ÷ unidades, lo calcula el código). Compara solo la "
+        "misma unidad (m2 con m2) y la misma partida, concepto o familia, y di de "
+        "cuántas líneas sale cada precio."
     ),
     "domain": [
         ("parent_state", "=", "posted"),
@@ -203,6 +222,7 @@ GASTOS = {
     "labels": ["name"],
     "requires": ["obra", "partida", "factura", "proveedor"],
     "scan": 5000,
+    "ratios": {"precio_medio": ("importe", "unidades", 1)},
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "partida": ("construction_line_id", "Partida imputada (vacía = sin imputar)."),
@@ -212,7 +232,9 @@ GASTOS = {
         "tipo": ("move_type", "in_invoice = factura; in_refund = rectificativa."),
         "fecha": ("date", "Fecha contable."),
         "concepto": ("name", "Concepto de la línea."),
-        "cantidad": ("quantity", "Cantidad facturada."),
+        "unidades": ("quantity", "Cantidad facturada."),
+        "unidad": ("assistant_line_uom", "Unidad de la partida (m2, ud…), la del BC3."),
+        "codigo": ("assistant_line_code", "Código BC3 de la partida imputada."),
         "precio": ("price_unit", "Precio unitario del proveedor.", FULL_COST),
         "importe": ("price_subtotal", "Importe sin IVA.", FULL_COST),
     },
@@ -232,6 +254,7 @@ COMPRAS_PARTIDAS = {
     "labels": ["name"],
     "requires": ["obra", "partida", "pedido", "proveedor"],
     "scan": 5000,
+    "ratios": {"precio_medio": ("importe", "unidades", 1)},
     "fields": {
         "obra": ("assistant_project_id", "La obra."),
         "partida": ("construction_line_id", "Partida a la que va."),
@@ -239,7 +262,8 @@ COMPRAS_PARTIDAS = {
         "proveedor": ("partner_id", "El proveedor."),
         "fecha": ("date_order", "Fecha del pedido."),
         "concepto": ("name", "Concepto."),
-        "cantidad": ("product_qty", "Cantidad pedida."),
+        "unidades": ("product_qty", "Cantidad pedida."),
+        "unidad": ("assistant_line_uom", "Unidad de la partida (m2, ud…), la del BC3."),
         "recibido": ("qty_received", "Cantidad recibida."),
         "facturado": ("qty_invoiced", "Cantidad ya facturada."),
         "precio": ("price_unit", "Precio unitario pedido.", FULL_COST),
@@ -282,7 +306,9 @@ JOB_SPEC = {
     "description": (
         "Cómo va una obra: cliente, presupuesto sin IVA, certificado a origen, "
         "coste, margen, comprometido en compras, última certificación y facturas "
-        "de proveedor sin partida. Como mucho 5 obras que coincidan."
+        "de proveedor sin partida (cuántas y su importe, amount_cost_unassigned)"
+        " y lo gastado en partidas aún sin avance (amount_cost_ahead)."
+        " Como mucho 5 obras que coincidan."
     ),
     "parameters": {
         "type": "object",
@@ -309,10 +335,19 @@ class SaleOrderLine(models.Model):
     assistant_subchapter = fields.Text(
         related="bc3_section_id.name", string="Subcapítulo"
     )
+    # Guardado: así se filtra y se agrupa por capítulo en la base de datos, sin
+    # recorrer las partidas (docs/asistente-ia-rendimiento.md, sprint 3).
     assistant_chapter = fields.Char(
-        compute="_compute_assistant_chapter", string="Capítulo"
+        compute="_compute_assistant_chapter", string="Capítulo", store=True
     )
 
+    @api.depends(
+        "order_id.order_line.display_type",
+        "order_id.order_line.bc3_level",
+        "order_id.order_line.sequence",
+        "order_id.order_line.name",
+        "bc3_section_id.name",
+    )
     def _compute_assistant_chapter(self):
         # El capítulo de primer nivel: la última sección del nivel más alto
         # (el menor bc3_level de la obra) antes de la partida.
@@ -337,10 +372,16 @@ class AccountMoveLine(models.Model):
     assistant_project_id = fields.Many2one(
         "project.project", related="move_id.project_id", string="Obra"
     )
+    assistant_line_code = fields.Char(related="construction_line_id.bc3_code")
+    # La unidad de la partida (la del BC3): la de la línea de factura suele ser
+    # la del producto genérico («Unidades») y no sirve para comparar precios.
+    assistant_line_uom = fields.Many2one(related="construction_line_id.product_uom")
 
 
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
+
+    assistant_line_uom = fields.Many2one(related="construction_line_id.product_uom")
 
     assistant_project_id = fields.Many2one(
         "project.project", related="order_id.project_id", string="Obra"
@@ -353,8 +394,12 @@ class ConstructionCertificationLine(models.Model):
     assistant_project_id = fields.Many2one(
         "project.project", related="certification_id.project_id", string="Obra"
     )
-    assistant_cert_date = fields.Date(related="certification_id.date")
-    assistant_cert_state = fields.Selection(related="certification_id.state")
+    # Guardados: «certificado por mes» de una obra grande (18.000 líneas) se
+    # agrupa en la base de datos en vez de recorrerlas.
+    assistant_cert_date = fields.Date(related="certification_id.date", store=True)
+    assistant_cert_state = fields.Selection(
+        related="certification_id.state", store=True
+    )
 
 
 class AssistantAIQuestion(models.Model):

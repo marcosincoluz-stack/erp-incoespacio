@@ -8,6 +8,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from odoo.exceptions import UserError
+from odoo.tools import file_open
 from odoo.tools.mimetypes import guess_mimetype
 
 from .secret_store import GEMINI_KEY
@@ -26,6 +27,10 @@ GEMINI_MODELS = [
 ]
 
 _logger = logging.getLogger(__name__)
+
+# Forma obligatoria de la respuesta de facturas (responseSchema de Gemini).
+with file_open("incoespacio_ai_core/data/ocr_schema.json") as schema_file:
+    INVOICE_SCHEMA = json.load(schema_file)
 
 GEMINI_API_BASE_URL = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -114,6 +119,17 @@ Debes responder ÚNICAMENTE un objeto JSON válido con la siguiente estructura e
 """
 
 
+def company_context(company):
+    """Quiénes somos, para que no confunda emisor y receptor."""
+    if not company or not company.vat:
+        return ""
+    return (
+        f"NUESTRA EMPRESA: {company.name}, CIF {company.vat}. Casi siempre es el "
+        "RECEPTOR (factura de proveedor). Si el documento lo emite ella, ponla "
+        "como emisor: no inventes ni intercambies emisor y receptor.\n"
+    )
+
+
 class AiOcrService:
     """Servicio para interactuar con la API de Google Gemini para extracción de facturas."""
 
@@ -180,7 +196,7 @@ class AiOcrService:
             return file_bytes
 
     @classmethod
-    def _gemini(cls, env, parts, system, timeout):
+    def _gemini(cls, env, parts, system, timeout, schema=None):
         # sudo justificado: ir.config_parameter es lectura admin-only y la clave
         # Gemini no debe exponerse vía ACL al usuario que sube la factura
         icp = env["ir.config_parameter"].sudo()
@@ -196,6 +212,8 @@ class AiOcrService:
         )
         # Sin thinkingConfig: Flash-Lite piensa lo mínimo por defecto.
         gen_config = {"temperature": 0.1, "response_mime_type": "application/json"}
+        if schema:
+            gen_config["response_schema"] = schema
         try:
             response = cls._new_session().post(
                 GEMINI_API_BASE_URL.format(model=model),
@@ -236,7 +254,7 @@ class AiOcrService:
         return json.loads(clean)
 
     @classmethod
-    def analyze_invoice_document(cls, env, file_bytes, filename=""):
+    def analyze_invoice_document(cls, env, file_bytes, filename="", company=None):
         if cls.is_pdf_encrypted(file_bytes):
             raise UserError(
                 "El archivo PDF está protegido con contraseña. "
@@ -256,8 +274,9 @@ class AiOcrService:
                         )
                     },
                 ],
-                INVOICE_PROMPT_SYSTEM,
+                company_context(company or env.company) + INVOICE_PROMPT_SYSTEM,
                 45,
+                schema=INVOICE_SCHEMA,
             )
         except UserError:
             raise

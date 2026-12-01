@@ -88,6 +88,8 @@ class TestAIConstruction(TransactionCase):
         # margen (saldrían calculados solo con lo que ve, y engañarían).
         self.assertEqual(row["amount_job_cost"], "sin permiso")
         self.assertEqual(row["amount_job_margin"], "sin permiso")
+        self.assertEqual(row["amount_cost_unassigned"], "sin permiso")
+        self.assertEqual(row["amount_cost_ahead"], "sin permiso")
         everyone = self._run(self.boss, "resumen_obra", obra="Colegio")["result"]
         self.assertEqual(
             {row["id"] for row in everyone["filas"]}, {self.north.id, self.south.id}
@@ -315,7 +317,7 @@ class TestAIConstruction(TransactionCase):
 
     def test_partidas_need_a_filter(self):
         reply = self._run(self._accountant(), "consultar", que="partidas")
-        self.assertIn("filtra por obra", reply["error"])
+        self.assertIn("filtra o agrupa por obra", reply["error"])
 
     def test_partidas_by_chapter_and_worst_first(self):
         self._obra_con_capitulos()
@@ -417,7 +419,7 @@ class TestAIConstruction(TransactionCase):
         compras = self._run(
             buyer, "consultar", que="compras_partidas", filtros=partida
         )["result"]
-        self.assertEqual(compras["filas"][0]["cantidad"], 4)
+        self.assertEqual(compras["filas"][0]["unidades"], 4)
         self.assertEqual(compras["filas"][0]["importe"], 100)
         certs = self._run(
             buyer, "consultar", que="certificaciones_partidas", filtros=partida
@@ -462,3 +464,111 @@ class TestAIConstruction(TransactionCase):
             campos=["descripcion"],
         )["result"]
         self.assertEqual([r["descripcion"] for r in reply["filas"]], ["Pintura"])
+
+    def test_chapter_and_certification_date_are_stored(self):
+        # Guardados (docs/asistente-ia-rendimiento.md, sprint 3): se filtra y se
+        # agrupa en la base de datos, sin recorrer líneas.
+        order, (_tabique, _techo, pintura) = self._obra_con_capitulos()
+        Line = self.env["construction.certification.line"]
+        self.assertTrue(Line._fields["assistant_cert_date"].store)
+        self.assertTrue(pintura._fields["assistant_chapter"].store)
+        obra = {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+        by_month = self._run(
+            self._accountant(),
+            "consultar",
+            que="certificaciones_partidas",
+            filtros=[obra],
+            agrupar="fecha:mes",
+            sumar=["importe_periodo"],
+        )["result"]
+        # Tabique 5 × 100 + techo 5 × 50, en una sola certificación.
+        self.assertEqual(by_month["total_grupos"], 1)
+        self.assertAlmostEqual(by_month["grupos"][0]["importe_periodo"], 750)
+        # Cambiar el nombre del capítulo cambia el de sus partidas.
+        section = order.order_line.filtered(lambda l: l.name == "Capítulo B")
+        section.name = "Capítulo C"
+        self.assertEqual(pintura.assistant_chapter, "Capítulo C")
+
+    def test_compare_in_percent_by_two_fields(self):
+        # docs/asistente-ia-comparar-obras.md, sprint 3: el % lo calcula el código.
+        self._obra_con_capitulos()
+        accountant = self._accountant()
+        obra = [{"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}]
+        reply = self._run(
+            accountant,
+            "consultar",
+            que="partidas",
+            filtros=obra,
+            agrupar="capitulo,obra",
+            sumar=["desviacion"],
+        )["result"]
+        rows = {(g["capitulo"], g["obra"]): g for g in reply["grupos"]}
+        a = rows[("Capítulo A", "Nave Capítulos")]
+        # (400 − 600) + (200 − 150) = −150 sobre 600 de objetivo ejecutado.
+        self.assertAlmostEqual(a["desviacion"], -150)
+        self.assertAlmostEqual(a["objetivo_ejecutado"], 600)
+        self.assertEqual(a["desviacion_pct"], -25.0)
+        self.assertIsNone(rows[("Capítulo B", "Nave Capítulos")]["desviacion_pct"])
+        # En cuántas obras de cuántas hay sobrecoste, ya contado por el código.
+        summary = {r["capitulo"]: r for r in reply["resumen"]}
+        self.assertEqual(summary["Capítulo A"]["obras"], 1)
+        self.assertEqual(summary["Capítulo A"]["con desviacion negativa"], 1)
+        self.assertEqual(summary["Capítulo B"]["con desviacion negativa"], 0)
+
+    def test_partidas_can_be_ranked_across_obras(self):
+        # «¿Qué partida va peor en todas las obras?»: ordenar vale sin filtrar.
+        self._obra_con_capitulos()
+        worst = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            campos=["descripcion", "obra", "desviacion"],
+            orden="desviacion",
+            descendente=False,
+            limite=1,
+        )["result"]["filas"][0]
+        self.assertEqual(
+            (worst["descripcion"], worst["obra"]), ("Tabique", "Nave Capítulos")
+        )
+
+    def test_grouped_by_obra_links_and_percent_not_summed(self):
+        order, _partidas = self._obra_con_capitulos()
+        reply = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            filtros=[
+                {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+            ],
+            agrupar="obra",
+            sumar=["margen_pct"],
+        )["result"]
+        group = reply["grupos"][0]
+        # Margen −100 + 100 − 90 = −90 sobre 750 certificado: −12 %, no la suma
+        # de los % de cada partida.
+        self.assertAlmostEqual(group["margen"], -90)
+        self.assertEqual(group["margen_pct"], -12.0)
+        # La obra agrupada sale con su enlace.
+        self.assertIn(
+            ["project.project", order.project_id.id, ["Nave Capítulos"]],
+            reply["_links"],
+        )
+
+    def test_relation_columns_are_linked(self):
+        # La obra de cada partida (una columna) sale con su enlace; la unidad no.
+        order, _partidas = self._obra_con_capitulos()
+        rows = self._run(
+            self._accountant(),
+            "consultar",
+            que="partidas",
+            filtros=[
+                {"campo": "obra", "operador": "contiene", "valor": "Nave Capítulos"}
+            ],
+            campos=["descripcion", "obra", "unidad"],
+        )["result"]["filas"]
+        refs = rows[0]["_m2o"]
+        self.assertEqual(
+            refs["assistant_project_id"],
+            ["project.project", order.project_id.id, ["Nave Capítulos"]],
+        )
+        self.assertNotIn("product_uom", refs)

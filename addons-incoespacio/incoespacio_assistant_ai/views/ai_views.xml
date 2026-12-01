@@ -107,4 +107,30 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Cualquiera puede escribir a IncoBot: el chat se crea aquí si aún no
+         existe (si no, solo aparecía con el primer aviso). -->
+    <record id="action_talk_to_incobot" model="ir.actions.server">
+        <field name="name">Hablar con IncoBot</field>
+        <field name="model_id" ref="mail.model_discuss_channel" />
+        <field name="state">code</field>
+        <field name="groups_id" eval="[(4, ref('base.group_user'))]" />
+        <field name="code">bot = env.ref("incoespacio_assistant.partner_incobot_assistant")
+channel = env["discuss.channel"].channel_get([bot.id])
+action = {
+    "type": "ir.actions.client",
+    "tag": "mail.action_discuss",
+    "name": "Conversaciones",
+    "context": {"active_id": channel.id},
+}</field>
+    </record>
+
+    <menuitem
+    id="menu_talk_to_incobot"
+    name="Hablar con IncoBot"
+    parent="incoespacio_assistant.menu_incobot_root"
+    action="action_talk_to_incobot"
+    groups="base.group_user"
+    sequence="20"
+  />
 </odoo>

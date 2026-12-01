@@ -1,7 +1,7 @@
 {
     "name": "Incoespacio: Asistente con IA",
     "summary": "Preguntas a IncoBot Asistente en el chat, con topes de uso",
-    "version": "17.0.1.3.0",
+    "version": "17.0.1.4.0",
     "author": "Incoespacio",
     "license": "LGPL-3",
     "depends": ["incoespacio_assistant", "incoespacio_ai_core"],

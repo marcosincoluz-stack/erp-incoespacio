@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <data noupdate="1">
+        <record id="family_demoliciones" model="assistant.chapter.family">
+            <field name="name">Demoliciones</field>
+            <field name="sequence">10</field>
+            <field name="keywords">demolic,derribo,vertido,escombro,desmontaje,picado,retirada</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_albanileria" model="assistant.chapter.family">
+            <field name="name">Albañilería</field>
+            <field name="sequence">20</field>
+            <field
+        name="keywords"
+      >albanil,tabiqu,particion,cerramiento,ladrillo,enfoscad,trasdosad,recrecid,obra civil</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_pavimentos" model="assistant.chapter.family">
+            <field name="name">Pavimentos</field>
+            <field name="sequence">30</field>
+            <field name="keywords">paviment,suelo,solad,rodapie,tarima,tarima laminada</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_alicatados" model="assistant.chapter.family">
+            <field name="name">Alicatados</field>
+            <field name="sequence">40</field>
+            <field name="keywords">alicatad,azulejo,revestidos humedos,revestimiento ceramico,gres</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_carpinteria" model="assistant.chapter.family">
+            <field name="name">Carpintería</field>
+            <field name="sequence">50</field>
+            <field name="keywords">carpinter,puerta,ventana,armario,cerrajer,mampara</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_pintura" model="assistant.chapter.family">
+            <field name="name">Pintura</field>
+            <field name="sequence">60</field>
+            <field name="keywords">pintura,imprimacion,esmalte,barniz,lijado</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_fontaneria" model="assistant.chapter.family">
+            <field name="name">Fontanería</field>
+            <field name="sequence">70</field>
+            <field
+        name="keywords"
+      >fontaner,saneamiento,desague,griferia,sanitario,inodoro,lavabo,toma de agua,ducha</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_electricidad" model="assistant.chapter.family">
+            <field name="name">Electricidad</field>
+            <field name="sequence">80</field>
+            <field
+        name="keywords"
+      >electric,iluminacion,punto de luz,cuadro,mecanismo,toma de corriente,luminaria</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_climatizacion" model="assistant.chapter.family">
+            <field name="name">Climatización</field>
+            <field name="sequence">90</field>
+            <field name="keywords">clima,aire acondicionado,ventilacion,extraccion,conducto,split,calefaccion</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_techos" model="assistant.chapter.family">
+            <field name="name">Falsos techos</field>
+            <field name="sequence">100</field>
+            <field name="keywords">techo,escayola</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_cubiertas" model="assistant.chapter.family">
+            <field name="name">Cubiertas</field>
+            <field name="sequence">110</field>
+            <field name="keywords">cubierta,tejado,impermeabiliz</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_estructura" model="assistant.chapter.family">
+            <field name="name">Estructura</field>
+            <field name="sequence">120</field>
+            <field name="keywords">estructura,cimentacion,hormigon,forjado,pilar,viga</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_seguridad" model="assistant.chapter.family">
+            <field name="name">Seguridad y salud</field>
+            <field name="sequence">130</field>
+            <field name="keywords">seguridad y salud,proteccion colectiva,epi</field>
+            <field name="origin">base</field>
+        </record>
+        <record id="family_varios" model="assistant.chapter.family">
+            <field name="name">Varios</field>
+            <field name="sequence">140</field>
+            <field name="keywords">varios,limpieza,gestion de residuos,licencia,ayudas</field>
+            <field name="origin">base</field>
+        </record>
+    </data>
+
+    <record id="ir_cron_family" model="ir.cron">
+        <field name="name">IncoBot: clasificar partidas por familia</field>
+        <field name="model_id" ref="sale.model_sale_order_line" />
+        <field name="state">code</field>
+        <field name="code">model._cron_assistant_family()</field>
+        <field name="user_id" ref="base.user_root" />
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+        <field name="numbercall">-1</field>
+        <field name="active" eval="True" />
+    </record>
+</odoo>

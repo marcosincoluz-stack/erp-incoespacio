@@ -1,9 +1,17 @@
+import contextlib
+import logging
 import re
 
 from markupsafe import Markup, escape
 
 from odoo import fields, models
 from odoo.exceptions import AccessError
+
+from odoo.addons.incoespacio_ai_guard.guard import for_ai
+
+OMITTED = "[texto sospechoso omitido]"  # el de guard.for_ai: no se enlaza
+
+_logger = logging.getLogger(__name__)
 
 MAX_ROWS = 20
 # Nunca se consultan, aunque una herramienta lo pidiera por error (2.13).
@@ -23,6 +31,15 @@ BLOCKED_FIELDS = {"vat", "bank_ids", "message_ids", "signature"}
 
 LINK = '<a href="/web#id={id}&amp;model={model}&amp;view_type=form" data-oe-model="{model}" data-oe-id="{id}" class="o_incobot_link{extra}">{text}</a>'
 MIN_LABEL = 3
+# Columnas que no merece la pena enlazar: unidades, provincias, usuarios y
+# familias (configuración, no negocio).
+NO_LINK = {
+    "uom.uom",
+    "res.country.state",
+    "res.country",
+    "res.users",
+    "assistant.chapter.family",
+}
 
 ALERTS_SPEC = {
     "name": "mis_avisos",
@@ -63,13 +80,63 @@ class AssistantAIQuestion(models.Model):
             if name in readable and name in records._fields and not blocked_field(name)
         ]
         found = records.search(domain, order=order, limit=min(limit, cap))
+        values = self._read_all(found, names, env)
         rows = []
         for record in found:
-            row = {name: self._cell(record, name, env) for name in names}
+            row = values[record.id]
             # «_link» no llega a Gemini: _take_links lo quita y lo guarda.
             row.update(id=record.id, _link=[model, record.id, [row.get("name")]])
             rows.append(row)
         return {"total": records.search_count(domain), "filas": rows}
+
+    def _read_all(self, found, names, env):
+        """{id: {campo: valor}} leído de golpe (3.000 partidas: 1,2 s en vez de 4).
+
+        Si algún campo da AccessError, ese campo se lee aparte para todos, y
+        si aun así falla, registro a registro con _cell: solo sale «sin
+        permiso» donde de verdad no se puede ver.
+        """
+        values = {record.id: {} for record in found}
+        if not found or not names:
+            return values
+        # La moneda de los importes, antes y de golpe: si no, al calcular un
+        # importe Odoo la pide línea a línea (2.200 consultas en 3.000 partidas).
+        currencies = {
+            found._fields[name].get_currency_field(found)
+            for name in names
+            if found._fields[name].type == "monetary"
+        }
+        with contextlib.suppress(AccessError):  # solo es para ir más rápido
+            found.fetch([c for c in currencies if c in found._fields])
+        try:
+            batches = [(names, found.read(names))]
+        except AccessError:
+            batches = []
+            for name in names:
+                try:
+                    batches.append(([name], found.read([name])))
+                except AccessError:
+                    for record in found:
+                        values[record.id][name] = self._cell(record, name, env)
+        for fieldnames, rows in batches:
+            for row in rows:
+                for name in fieldnames:
+                    field = found._fields[name]
+                    plain = self._plain(field, row[name], env)
+                    values[row["id"]][name] = self._shown(
+                        plain, found._name, row["id"], name
+                    )
+                    raw = row[name]
+                    if (
+                        field.type == "many2one"
+                        and raw
+                        and field.comodel_name not in NO_LINK
+                    ):
+                        # El registro de la columna, para enlazarlo en la
+                        # respuesta (_take_links lo quita antes de Gemini).
+                        refs = values[row["id"]].setdefault("_m2o", {})
+                        refs[name] = [field.comodel_name, raw[0], [raw[1]]]
+        return values
 
     def _take_links(self, reply):
         links = super()._take_links(reply)
@@ -80,6 +147,8 @@ class AssistantAIQuestion(models.Model):
                 link = item.pop("_link", None)
                 if link:
                     links.append(link)
+                links += item.pop("_links", None) or []  # los de un resultado agrupado
+                links += list((item.pop("_m2o", None) or {}).values())  # columnas
                 stack.extend(item.values())
             elif isinstance(item, list):
                 stack.extend(item)
@@ -98,7 +167,7 @@ class AssistantAIQuestion(models.Model):
             extra = " o_incobot_alert_%d" % int(alert[0]) if alert else ""
             for label in labels:
                 label = str(label or "").strip()
-                if len(label) >= MIN_LABEL and label != "sin permiso":
+                if len(label) >= MIN_LABEL and label not in ("sin permiso", OMITTED):
                     targets.setdefault(str(escape(label)), (model, int(rec_id), extra))
         if not targets:
             return body
@@ -159,7 +228,25 @@ class AssistantAIQuestion(models.Model):
             value = record.read([name])[0][name]
         except AccessError:
             return "sin permiso"
-        return self._plain(record._fields[name], value, env)
+        plain = self._plain(record._fields[name], value, env)
+        return self._shown(plain, record._name, record.id, name)
+
+    @staticmethod
+    def _shown(value, model, rec_id, name):
+        """Lo que ve la IA de un texto: recortado, u omitido si parece escrito
+        para manipularla (docs/asistente-ia-inyeccion.md). El ERP no cambia."""
+        if not isinstance(value, str):
+            return value
+        text, reason = for_ai(value)
+        if reason:
+            _logger.warning(
+                "IncoBot: texto sospechoso omitido en %s,%s (%s): %s",
+                model,
+                rec_id,
+                name,
+                reason,
+            )
+        return text
 
     @staticmethod
     def _plain(field, value, env):
