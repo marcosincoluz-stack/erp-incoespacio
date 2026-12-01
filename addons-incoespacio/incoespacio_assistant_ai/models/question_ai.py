@@ -174,7 +174,7 @@ class AssistantAIQuestion(models.Model):
         if response.status_code != 200:
             try:
                 detail = response.json()["error"]["message"][:150]
-            except Exception:
+            except (ValueError, KeyError, TypeError):
                 detail = ""
             raise UserError(
                 _("Gemini ha dado error %s %s") % (response.status_code, detail)

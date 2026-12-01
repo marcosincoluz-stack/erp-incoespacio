@@ -158,7 +158,8 @@ class AiOcrService:
         try:
             reader = PyPDF2.PdfFileReader(io.BytesIO(file_bytes), strict=False)
             return bool(getattr(reader, "isEncrypted", False))
-        except Exception as e:
+        # PyPDF2 1.x no tiene una base común para sus errores de lectura.
+        except Exception as e:  # noqa: BLE001
             _logger.warning("No se pudo inspeccionar el cifrado del PDF: %s", e)
             return False
 
@@ -240,7 +241,7 @@ class AiOcrService:
             )
             try:
                 msg += ": " + response.json()["error"]["message"]
-            except Exception:
+            except (ValueError, KeyError, TypeError):
                 msg += ": " + (response.text or "")[:200]
             raise UserError(msg)
         text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
@@ -280,7 +281,7 @@ class AiOcrService:
             )
         except UserError:
             raise
-        except Exception as e:
+        except (ValueError, KeyError, IndexError, TypeError) as e:
             _logger.exception("Error parseando el JSON devuelto por Gemini: %s", e)
             raise UserError(f"No se pudo interpretar el resultado de la IA: {e}") from e
         _logger.info(
@@ -300,6 +301,6 @@ class AiOcrService:
         """Llamada de texto a Gemini (sin PDF). Devuelve dict o {} si falla."""
         try:
             return cls._gemini(env, [{"text": user_prompt}], system_prompt, 20)
-        except Exception as e:
+        except (UserError, ValueError, KeyError, IndexError, TypeError) as e:
             _logger.warning("complete_json falló: %s", e)
             return {}

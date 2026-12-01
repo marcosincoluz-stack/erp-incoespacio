@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import email
+import imaplib
 import logging
 import re
 
@@ -95,7 +96,7 @@ class FetchmailServer(models.Model):
             return False
         try:
             imap.logout()
-        except Exception:
+        except (imaplib.IMAP4.error, OSError):
             _logger.debug("OCR mail: logout falló en %s", self.name)
         return True
 
@@ -123,7 +124,7 @@ class FetchmailServer(models.Model):
         for name in _FOLDERS:
             try:
                 imap.create(name)
-            except Exception:
+            except (imaplib.IMAP4.error, OSError):
                 _logger.debug("OCR mail: carpeta %s no se creó (ya existe)", name)
         return True
 
@@ -145,7 +146,7 @@ class FetchmailServer(models.Model):
         try:
             _typ, data = imap.status("Odoo-Errores", "(MESSAGES)")
             count = self._ocr_mail_status_count(data)
-        except Exception:
+        except (imaplib.IMAP4.error, OSError):
             _logger.debug("OCR mail: Odoo-Errores no existe todavía en %s", self.name)
         self._ocr_mail_logout(imap)
         if count:

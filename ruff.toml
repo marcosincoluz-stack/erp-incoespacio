@@ -3,6 +3,9 @@ target-version = "py310"
 extend-exclude = ["**/bc3_importer/**"]
 
 [lint]
+# BLE001: un `except Exception` que no relanza ni deja traza necesita su motivo
+# y un `# noqa: BLE001`.
+extend-select = ["BLE001"]
 # `lambda l` es el filtro de linea de Odoo. Renombrarlo no cambia nada.
 ignore = ["E741"]
 

@@ -9,6 +9,7 @@ from odoo import fields, models, _
 from odoo.tools import formatLang
 from odoo.exceptions import UserError
 from schwifty import IBAN
+from schwifty.exceptions import SchwiftyException
 
 _logger = logging.getLogger(__name__)
 
@@ -665,7 +666,7 @@ class AccountMove(models.Model):
 
         try:
             iban_valid = IBAN(clean_iban).is_valid
-        except Exception:
+        except SchwiftyException:
             iban_valid = False
         if iban_valid:
             self.ocr_iban_status = "new"

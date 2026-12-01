@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase
 
 from odoo.addons.incoespacio_assistant_ai_catalog.tests.gold import (
@@ -443,7 +444,7 @@ class TestAIConstruction(TransactionCase):
                         .search(entry["domain"])
                         .ids
                     )
-                except Exception:
+                except AccessError:
                     visible = set()
                 self.assertLessEqual({r["id"] for r in rows}, visible, (que, user.name))
                 for row in rows:
