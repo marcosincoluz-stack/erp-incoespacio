@@ -17,17 +17,20 @@ Un módulo, un propósito. Lo que se puede instalar aparte es un submódulo que 
 
 En el módulo base solo entra su propósito original, un bugfix de ese propósito, o un ajuste sin el cual esa función no se puede usar.
 
-Tope: **500 líneas de Python + JS**, sin contar tests, migraciones, XML, CSS ni SCSS. Lo comprueba `scripts/check_module_size.py`.
+Tope: **500 líneas de Python + JS por módulo** y **500 por fichero**, sin contar tests, migraciones, XML, CSS ni SCSS. Lo comprueba `scripts/check_module_size.py`.
 
-Excepciones, porque partirlas no deja un módulo instalable con sentido:
+Excepciones al tope de módulo, porque partirlas no deja un módulo instalable con sentido. Cada una tiene su techo medido en `CEILING`: puede adelgazar, no crecer. Subir un techo es una decisión, no un efecto secundario.
 
 - `incoespacio_construction_certification` — certificación a origen, retención, proyecto y mediciones.
-- Familia OCR de extracción: `incoespacio_invoice_ocr`, `_async`, `_ui`, `_obra`.
-- `incoespacio_reports` — factura y pedido legales.
-- `incoespacio_theme` — chrome. Los colores salen de las variables SCSS del core; `backend_theme.scss` no usa `!important`.
-- `bc3_importer` — port OCA (AGPL, autores originales). No se reformatea.
+- Familia OCR de extracción: `incoespacio_invoice_ocr`, `incoespacio_invoice_ocr_ui`.
+- `incoespacio_construction_certification_assistant`.
+- `bc3_importer` — port OCA (AGPL, autores originales). No se reformatea, y por eso tampoco se le aplica el tope por fichero.
 
-`incoespacio_construction_certification_assistant` está en su techo medido (504). No se deja crecer.
+`incoespacio_theme`: los colores salen de las variables SCSS del core; `backend_theme.scss` no usa `!important`.
+
+## Excepciones de Python
+
+Un `except Exception` que no relanza ni deja traza con `_logger.exception` lleva su motivo y `# noqa: BLE001`. Ruff lo comprueba. Si se conoce la excepción concreta, se captura esa.
 
 El `!important` de `report_styles.css` se queda: wkhtmltopdf lo necesita.
 
