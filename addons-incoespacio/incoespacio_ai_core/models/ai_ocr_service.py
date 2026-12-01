@@ -281,7 +281,7 @@ class AiOcrService:
             )
         except UserError:
             raise
-        except (ValueError, KeyError, IndexError, TypeError) as e:
+        except Exception as e:
             _logger.exception("Error parseando el JSON devuelto por Gemini: %s", e)
             raise UserError(f"No se pudo interpretar el resultado de la IA: {e}") from e
         _logger.info(
@@ -301,6 +301,7 @@ class AiOcrService:
         """Llamada de texto a Gemini (sin PDF). Devuelve dict o {} si falla."""
         try:
             return cls._gemini(env, [{"text": user_prompt}], system_prompt, 20)
-        except (UserError, ValueError, KeyError, IndexError, TypeError) as e:
+        # Contrato: {} ante cualquier fallo; el OCR de obra sigue sin sugerencia.
+        except Exception as e:  # noqa: BLE001
             _logger.warning("complete_json falló: %s", e)
             return {}
