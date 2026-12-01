@@ -95,7 +95,7 @@ class FetchmailServer(models.Model):
             return False
         try:
             imap.logout()
-        except Exception:
+        except Exception:  # noqa: BLE001 - la conexión puede estar ya rota
             _logger.debug("OCR mail: logout falló en %s", self.name)
         return True
 
@@ -123,7 +123,7 @@ class FetchmailServer(models.Model):
         for name in _FOLDERS:
             try:
                 imap.create(name)
-            except Exception:
+            except Exception:  # noqa: BLE001 - error normal si ya existe
                 _logger.debug("OCR mail: carpeta %s no se creó (ya existe)", name)
         return True
 
@@ -145,7 +145,7 @@ class FetchmailServer(models.Model):
         try:
             _typ, data = imap.status("Odoo-Errores", "(MESSAGES)")
             count = self._ocr_mail_status_count(data)
-        except Exception:
+        except Exception:  # noqa: BLE001 - aún no hay carpeta de errores
             _logger.debug("OCR mail: Odoo-Errores no existe todavía en %s", self.name)
         self._ocr_mail_logout(imap)
         if count:

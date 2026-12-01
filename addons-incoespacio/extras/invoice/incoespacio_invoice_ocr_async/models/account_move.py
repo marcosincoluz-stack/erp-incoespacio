@@ -189,8 +189,9 @@ class AccountMove(models.Model):
             }
             target = self.create_uid.partner_id
             self.env["bus.bus"]._sendone(target, "ocr_batch_status", payload)
-        except Exception as e:
-            _logger.debug("No se pudo enviar notificación bus: %s", e)
+        # El aviso en pantalla es accesorio: si falla, el OCR ya está guardado.
+        except Exception as e:  # noqa: BLE001
+            _logger.warning("No se pudo enviar notificación bus: %s", e)
 
     @api.model
     def _cron_process_pending_ocr(self):

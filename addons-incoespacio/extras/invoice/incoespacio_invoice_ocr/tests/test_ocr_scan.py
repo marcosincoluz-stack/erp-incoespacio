@@ -328,3 +328,12 @@ class TestOcrScan(TransactionCase):
             }
         )
         self.assertEqual(line.discount, 0)
+
+    def test_iban_status_without_partner_accounts(self):
+        move = self._bill()
+        self.assertFalse(self.partner.bank_ids)
+        move._process_iban_verification(self.partner, "ES91 2100 0418 4502 0005 1332")
+        self.assertEqual(move.ocr_iban_status, "new")
+        move._process_iban_verification(self.partner, "XX12")
+        self.assertEqual(move.ocr_iban_status, "none")
+        self.assertEqual(move.ocr_extracted_iban, "XX12")
