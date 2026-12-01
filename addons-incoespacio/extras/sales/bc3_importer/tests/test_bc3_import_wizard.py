@@ -186,6 +186,36 @@ class TestBC3ImportWizard(TransactionCase):
         self.assertNotIn("PEONORD", codes)
         self.assertNotIn("U18AD041", codes)
 
+    def test_zero_yield_decomp_keeps_c_price(self):
+        # Presto 8.8 (2VivPorti.bc3): descompuestos con rendimiento 0, precio en ~C.
+        raw = (
+            b"~V|SOFT S.A.|FIEBDC-3/2002|Presto 8.8||ANSI|\n"
+            b"~C|0##||Obra test|1170.30|201106|0|\n"
+            b"~D|0##|01\\1\\1\\|\n"
+            b"~C|01#||ACTUACIONES PREVIAS|1170.30|250220|0|\n"
+            b"~D|01#|01.01\\1\\36.7\\|\n"
+            b"~C|01.01|m\xb2|CERRAMIENTO PROVISIONAL|31.89|270524|0|\n"
+            b"~D|01.01|mo100\\1\\0\\mt12psg040b\\1\\0\\%0200\\1\\0.02\\|\n"
+            b"~C|mo100|h|Oficial 1a|20.5|270524|1|\n"
+            b"~C|mt12psg040b|m2|Placa yeso|6.2|270524|3|\n"
+            b"~C|%0200|%|Costes directos complementarios|2|270524|0|\n"
+        )
+        wizard = self.env["bc3.import.wizard"].create(
+            {
+                "bc3_file": base64.b64encode(raw),
+                "bc3_file_name": "rendimiento_cero.bc3",
+                "version_id": self.env.ref("bc3_importer.bc3_version_2020_v2").id,
+                "partner_id": self.partner.id,
+                "create_products": False,
+            }
+        )
+        wizard.do_action()
+        line = wizard.sale_id.order_line.filtered(lambda l: l.bc3_code == "01.01")
+        self.assertEqual(len(line), 1)
+        self.assertAlmostEqual(line.price_unit, 31.89, places=2)
+        self.assertAlmostEqual(line.product_uom_qty, 36.7)
+        self.assertNotIn("mo100", wizard.sale_id.order_line.mapped("bc3_code"))
+
     def test_text_and_measures_do_not_change_qty(self):
         raw = (
             b"~V|Fixture|FIEBDC-3/2024|bc3-skill||ANSI|\n"
