@@ -5,10 +5,6 @@ nginx/ssl/*.pem
 nginx/ssl/*.key
 backups/
 
-# Legacy Incoluz (fuera de alcance)
-erp-docker-incoluz/
-erp-incoluz/
-
 # OCA 17.0 va en addons/ (árbol fijado, sin .git anidado).
 # Por si alguien vuelve a clonar un repo OCA dentro:
 addons/**/.git/
