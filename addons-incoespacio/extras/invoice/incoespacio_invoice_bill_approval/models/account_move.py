@@ -11,10 +11,10 @@ VALIDATOR = "incoespacio_security.group_invoice_validator"
 REVIEWER = "incoespacio_invoice_bill_approval.group_bill_reviewer"
 BLOCKING = ("pending", "rejected")
 _STATES = [
-    ("pending", "Espera visto bueno"),
+    ("pending", "Pendiente"),
     ("approved", "Aprobada"),
     ("rejected", "Rechazada"),
-    ("forced", "Pagada sin visto bueno"),
+    ("forced", "Sin visto bueno"),
 ]
 _DONE = {"approve": "approved", "reject": "rejected", "force": "forced"}
 # Si cambia algo de esto después del visto bueno, hay que volver a darlo.

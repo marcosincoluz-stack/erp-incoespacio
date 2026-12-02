@@ -26,11 +26,11 @@
           role="alert"
           invisible="state != 'draft' or not review_pending_count"
         >
-                    <strong>
-                        <field name="review_pending_count" class="oe_inline" /> facturas de proveedor de esta obra
-                        esperan tu visto bueno.
-                    </strong>
-                    Revísalas antes de aprobar la certificación.
+                    <strong>Hay facturas de proveedor de esta obra esperando tu visto bueno</strong>
+                    (<field
+            name="review_pending_count"
+            class="oe_inline"
+          />). Revísalas antes de aprobar la certificación.
                     <button name="action_open_review_pending" type="object" string="Revisarlas" class="btn-link" />
                 </div>
                 <div
@@ -38,8 +38,11 @@
           role="status"
           invisible="state != 'draft' or not measured_line_count"
         >
-                    <field name="measured_line_count" class="oe_inline" /> partidas tienen medido a los proveedores
-                    más de lo certificado. Pulsa «Rellenar con las mediciones» para proponerlo.
+                    Hay partidas con más medido a los proveedores que lo certificado
+                    (<field
+            name="measured_line_count"
+            class="oe_inline"
+          />). Pulsa «Rellenar con las mediciones» para proponerlo.
                 </div>
             </xpath>
             <xpath expr="//field[@name='line_ids']/tree/field[@name='qty_period']" position="after">
