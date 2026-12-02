@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Una sola casilla para los jefes de obra: medir y dar el visto bueno. -->
+    <record id="group_site_manager" model="res.groups">
+        <field name="name">Jefe de obra</field>
+        <field name="category_id" ref="base.module_category_services_project" />
+        <field
+      name="implied_ids"
+      eval="[(4, ref('incoespacio_invoice_bill_approval.group_bill_reviewer')), (4, ref('incoespacio_construction_purchase_measure.group_purchase_measurer'))]"
+    />
+        <field
+      name="comment"
+    >Mide a los proveedores de sus obras, les envía la relación valorada y da el visto bueno a sus facturas. Solo ve lo de las obras de las que es responsable.</field>
+    </record>
+</odoo>
