@@ -15,6 +15,11 @@ class ConstructionCertification(models.Model):
         currency_field="currency_id",
         string="Importe sin certificar",
     )
+    coverable_bill_count = fields.Integer(compute="_compute_coverable")
+    last_confirmed_cert_id = fields.Many2one(
+        "construction.certification", compute="_compute_coverable"
+    )
+    order_fully_certified = fields.Boolean(compute="_compute_coverable")
 
     def _pending_bill_domain(self):
         self.ensure_one()
@@ -47,6 +52,76 @@ class ConstructionCertification(models.Model):
             cert.pending_bill_ids = bills
             cert.pending_bill_count = len(bills)
             cert.pending_bill_amount = amount
+
+    @api.depends("project_id", "date", "state")
+    def _compute_coverable(self):
+        for cert in self:
+            last = cert._last_confirmed_cert()
+            cert.last_confirmed_cert_id = last
+            cert.coverable_bill_count = len(cert._coverable_bills())
+            cert.order_fully_certified = bool(last) and all(
+                line.qty_origin >= line.qty_budget
+                for line in last.line_ids.filtered(lambda l: not l.display_type)
+            )
+
+    def _last_confirmed_cert(self):
+        """La última certificación aprobada de la obra, sin contar esta."""
+        self.ensure_one()
+        return self.search(
+            [
+                ("order_id", "=", self.order_id.id),
+                ("state", "in", ("confirmed", "invoiced")),
+                ("id", "!=", self._origin.id or 0),
+            ],
+            order="number desc",
+            limit=1,
+        )
+
+    def _coverable_bills(self, late=True):
+        """Facturas pendientes que ya cubre la última certificación aprobada:
+        con todas sus partidas ya certificadas enteras (no queda nada que
+        medir) y, si late, también las fechadas antes que ella."""
+        self.ensure_one()
+        last = self._last_confirmed_cert()
+        if not last:
+            return self.env["account.move"]
+        done = last.line_ids.filtered(
+            lambda l: (
+                not l.display_type and l.qty_budget and l.qty_origin >= l.qty_budget
+            )
+        ).sale_order_line_id
+
+        def covered(bill):
+            if late and bill.invoice_date and bill.invoice_date < last.date:
+                return True
+            lines = bill.invoice_line_ids.filtered(
+                lambda l: l.display_type == "product"
+            )
+            return bool(lines) and all(l.construction_line_id in done for l in lines)
+
+        return self.pending_bill_ids.filtered(covered)
+
+    def action_cover_bills(self, late=True):
+        """Pasa a la última certificación aprobada las facturas que ya cubre."""
+        for cert in self:
+            bills, last = cert._coverable_bills(late), cert._last_confirmed_cert()
+            if not bills:
+                continue
+            bills.write({"certification_id": last.id})
+            cert.invalidate_recordset()
+            last.message_post(
+                body=_("Facturas llegadas después de certificar, ya cubiertas: %s")
+                % ", ".join(bills.mapped("name"))
+            )
+        return True
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Al abrir una certificación nueva, lo ya certificado entero no vuelve a
+        # pedir medir. Las tardías de partidas a medias las decide el jefe de obra.
+        certs = super().create(vals_list)
+        certs.filtered(lambda c: c.state == "draft").action_cover_bills(late=False)
+        return certs
 
     def action_confirm(self):
         self.ensure_one()
