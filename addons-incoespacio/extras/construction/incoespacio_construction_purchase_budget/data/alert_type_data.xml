@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="alert_type_partidas_sin_contratar" model="assistant.alert.type">
+        <field name="name">Partidas sin proveedor</field>
+        <field name="code">partidas_sin_contratar</field>
+        <field
+      name="hint"
+    >Abre el presupuesto, pon el proveedor y el precio pactado de esas partidas y pulsa «Crear compras».</field>
+        <field name="collector">_collect_partidas_sin_contratar</field>
+        <field name="since_date" eval="time.strftime('%Y-%m-%d')" />
+        <field name="notify_responsible" eval="True" />
+        <field name="sequence">60</field>
+    </record>
+</odoo>

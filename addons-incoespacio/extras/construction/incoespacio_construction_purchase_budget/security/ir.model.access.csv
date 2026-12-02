@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_construction_supply_user,construction.supply user,model_construction_supply,sales_team.group_sale_salesman,1,1,1,1
+access_construction_supply_purchase,construction.supply purchase,model_construction_supply,purchase.group_purchase_user,1,1,1,1
+access_construction_supply_read,construction.supply read,model_construction_supply,base.group_user,1,0,0,0

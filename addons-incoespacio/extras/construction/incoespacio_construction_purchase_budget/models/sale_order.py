@@ -1,0 +1,178 @@
+from itertools import groupby
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.tools import float_compare
+
+
+class SaleOrderLine(models.Model):
+    _inherit = "sale.order.line"
+
+    supply_ids = fields.One2many(
+        "construction.supply", "sale_line_id", string="Proveedores"
+    )
+    # El caso normal, un proveedor por partida, se rellena en la propia línea.
+    supply_partner_id = fields.Many2one(
+        "res.partner",
+        string="Proveedor",
+        compute="_compute_supply_one",
+        inverse="_inverse_supply_one",
+    )
+    supply_price = fields.Float(
+        string="Precio pactado",
+        digits="Product Price",
+        compute="_compute_supply_price",
+        inverse="_inverse_supply_one",
+    )
+    supply_count = fields.Integer(compute="_compute_supply_one")
+    supply_amount = fields.Monetary(
+        string="Contratado", compute="_compute_supply_totals", store=True
+    )
+    supply_over_target = fields.Boolean(
+        string="Contratado por encima del objetivo",
+        compute="_compute_supply_totals",
+        store=True,
+    )
+    supply_missing = fields.Boolean(
+        string="Sin contratar", compute="_compute_supply_totals", store=True
+    )
+
+    @api.depends("supply_ids.partner_id")
+    def _compute_supply_one(self):
+        for line in self:
+            supplies = line.supply_ids
+            one = supplies if len(supplies) == 1 else supplies.browse()
+            line.supply_count = len(supplies)
+            line.supply_partner_id = one.partner_id
+
+    # Aparte del proveedor: al escribir un campo, Odoo no recalcula los que
+    # comparten su compute, y el precio llegaría vacío al inverse.
+    @api.depends("supply_ids.price_agreed", "price_planned")
+    def _compute_supply_price(self):
+        for line in self:
+            one = line.supply_ids if len(line.supply_ids) == 1 else False
+            line.supply_price = one.price_agreed if one else line.price_planned
+
+    @api.depends("supply_ids.amount", "amount_planned", "display_type")
+    def _compute_supply_totals(self):
+        for line in self:
+            amount = sum(line.supply_ids.mapped("amount"))
+            line.supply_amount = amount
+            line.supply_over_target = bool(line.amount_planned) and (
+                float_compare(amount, line.amount_planned, precision_digits=2) > 0
+            )
+            line.supply_missing = not line.display_type and not line.supply_ids
+
+    def _inverse_supply_one(self):
+        Supply = self.env["construction.supply"]
+        for line in self.filtered(lambda l: not l.display_type):
+            supplies = line.supply_ids
+            if len(supplies) > 1:
+                raise UserError(
+                    _(
+                        "La partida «%s» tiene varios proveedores: cámbialos con "
+                        "el botón «Varios proveedores»."
+                    )
+                    % line.name
+                )
+            if not line.supply_partner_id:
+                supplies.unlink()
+                continue
+            if not supplies:
+                Supply.create(
+                    {
+                        "sale_line_id": line.id,
+                        "partner_id": line.supply_partner_id.id,
+                        "price_agreed": line.supply_price,
+                        "product_qty": line.qty_planned,
+                        "product_uom": line.product_uom.id,
+                    }
+                )
+                continue
+            changed = {}
+            if supplies.partner_id != line.supply_partner_id:
+                changed["partner_id"] = line.supply_partner_id.id
+            if float_compare(supplies.price_agreed, line.supply_price, 6):
+                changed["price_agreed"] = line.supply_price
+            if changed:
+                supplies.write(changed)
+
+    def action_open_supplies(self):
+        self.ensure_one()
+        return {
+            "name": _("Proveedores de «%s»") % (self.name or "")[:60],
+            "type": "ir.actions.act_window",
+            "res_model": "construction.supply",
+            "view_mode": "tree",
+            "domain": [("sale_line_id", "=", self.id)],
+            "context": {"default_sale_line_id": self.id},
+            "target": "new",
+        }
+
+
+class SaleOrder(models.Model):
+    _inherit = "sale.order"
+
+    supply_missing_count = fields.Integer(
+        string="Partidas sin proveedor", compute="_compute_supply_counts"
+    )
+    supply_pending_count = fields.Integer(compute="_compute_supply_counts")
+
+    @api.depends("order_line.supply_missing", "order_line.supply_ids.purchase_line_id")
+    def _compute_supply_counts(self):
+        for order in self:
+            lines = order.order_line
+            order.supply_missing_count = len(lines.filtered("supply_missing"))
+            order.supply_pending_count = len(
+                lines.supply_ids.filtered(lambda s: not s.purchase_line_id)
+            )
+
+    def action_create_supply_purchases(self):
+        """Una compra por proveedor con sus partidas. Repetible: solo añade lo
+        nuevo, y si el proveedor ya tiene una compra en borrador de la obra,
+        lo añade a esa."""
+        self.ensure_one()
+        if self.state != "sale":
+            raise UserError(_("Confirma la obra antes de crear las compras."))
+        todo = self.order_line.supply_ids.filtered(lambda s: not s.purchase_line_id)
+        if not todo:
+            raise UserError(
+                _(
+                    "No hay partidas nuevas con proveedor. Pon el proveedor en las partidas."
+                )
+            )
+        Purchase = self.env["purchase.order"]
+        orders = Purchase
+        for partner, group in groupby(
+            todo.sorted("partner_id"), key=lambda s: s.partner_id
+        ):
+            order = Purchase.search(
+                [
+                    ("partner_id", "=", partner.id),
+                    ("project_id", "=", self.project_id.id),
+                    ("state", "=", "draft"),
+                ],
+                limit=1,
+            ) or Purchase.create(
+                {
+                    "partner_id": partner.id,
+                    "project_id": self.project_id.id,
+                    "origin": self.name,
+                }
+            )
+            for supply in group:
+                line = self.env["purchase.order.line"].create(
+                    supply._purchase_line_vals(order)
+                )
+                supply.purchase_line_id = line
+            orders |= order
+        self.message_post(
+            body=_("Compras creadas o ampliadas: %s") % ", ".join(orders.mapped("name"))
+        )
+        return {
+            "name": _("Compras de la obra"),
+            "type": "ir.actions.act_window",
+            "res_model": "purchase.order",
+            "view_mode": "tree,form",
+            "domain": [("id", "in", orders.ids)],
+        }

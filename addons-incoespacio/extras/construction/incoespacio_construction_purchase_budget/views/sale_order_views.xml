@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_order_form_purchase_budget" model="ir.ui.view">
+        <field name="name">sale.order.form.purchase.budget</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="incoespacio_bc3_planned_cost.view_order_form_inherit_planned_cost" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="supply_pending_count" invisible="1" />
+                <button
+          name="action_create_supply_purchases"
+          type="object"
+          string="Crear compras"
+          class="btn-primary"
+          icon="fa-shopping-cart"
+          invisible="state != 'sale' or not supply_pending_count"
+        />
+            </xpath>
+            <xpath expr="//header" position="after">
+                <field name="supply_missing_count" invisible="1" />
+                <div
+          class="alert alert-info mb-0"
+          role="status"
+          invisible="state != 'sale' or not bc3 or not supply_missing_count"
+        >
+                    <field name="supply_missing_count" class="oe_inline" /> partidas sin proveedor.
+                    Pon el proveedor y el precio pactado en cada partida y pulsa «Crear compras».
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='qty_planned']" position="after">
+                <field name="supply_count" column_invisible="1" />
+                <field name="supply_over_target" column_invisible="1" />
+                <field
+          name="supply_partner_id"
+          optional="show"
+          invisible="not parent.bc3 or display_type or supply_count &gt; 1"
+          readonly="supply_count &gt; 1"
+          context="{'res_partner_search_mode': 'supplier'}"
+          options="{'no_create_edit': True}"
+          decoration-danger="supply_over_target"
+        />
+                <field
+          name="supply_price"
+          optional="show"
+          invisible="not parent.bc3 or display_type or supply_count &gt; 1"
+          decoration-danger="supply_over_target"
+        />
+                <field
+          name="supply_amount"
+          optional="hide"
+          widget="monetary"
+          invisible="not parent.bc3 or display_type"
+          decoration-danger="supply_over_target"
+        />
+                <button
+          name="action_open_supplies"
+          type="object"
+          icon="fa-users"
+          title="Varios proveedores"
+          invisible="not parent.bc3 or display_type or not id"
+        />
+            </xpath>
+        </field>
+    </record>
+</odoo>
