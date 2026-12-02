@@ -80,3 +80,11 @@ class TestCertificationMeasure(TransactionCase):
         self._line(cert).qty_origin = 300
         cert.action_confirm()
         self.assertFalse(bill.certification_id)
+
+    def test_supplier_measured_over_client_certified_is_noted(self):
+        cert = self._cert()
+        self._line(cert).qty_origin = 200  # al proveedor se le midieron 300
+        cert.action_confirm()
+        notes = " ".join(cert.message_ids.mapped("body"))
+        self.assertIn("proveedor 300", notes)
+        self.assertIn("cliente 200", notes)

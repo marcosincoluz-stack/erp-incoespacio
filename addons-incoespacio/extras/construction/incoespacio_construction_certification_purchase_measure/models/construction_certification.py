@@ -76,7 +76,39 @@ class ConstructionCertification(models.Model):
                         bill.ref or bill.name for bill in cert.review_pending_bill_ids
                     )
                 )
-        return super().action_confirm()
+        res = super().action_confirm()
+        for cert in self:
+            cert._note_supplier_over_client()
+        return res
+
+    def _note_supplier_over_client(self):
+        """Control cruzado: lo medido (y pagado) a los proveedores no debería
+        pasar de lo que se certifica al cliente. No bloquea, deja constancia."""
+        self.ensure_one()
+        over = self.line_ids.filtered(
+            lambda l: (
+                not l.display_type
+                and float_compare(l.qty_supplier_measured, l.qty_origin, 4) > 0
+            )
+        )
+        if over:
+            self.message_post(
+                body=_(
+                    "Partidas con más medido a los proveedores que certificado "
+                    "al cliente: %s"
+                )
+                % "; ".join(
+                    _("%s (proveedor %s, cliente %s)")
+                    % (
+                        line.code or (line.name or "")[:40],
+                        line.qty_supplier_measured,
+                        line.qty_origin,
+                    )
+                    for line in over
+                ),
+                subtype_xmlid="mail.mt_note",
+            )
+        return over
 
 
 class ConstructionCertificationLine(models.Model):
