@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="action_report_valuation" model="ir.actions.report">
+        <field name="name">Relación valorada</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">incoespacio_construction_purchase_valuation.report_valuation</field>
+        <field name="report_file">incoespacio_construction_purchase_valuation.report_valuation</field>
+        <field name="print_report_name">'Relación valorada %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_construction_purchase_valuation" />
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_valuation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Relación valorada <span t-field="doc.name" /></h2>
+                        <div class="row mt-3 mb-3">
+                            <div class="col-6">
+                                <strong>Proveedor:</strong> <span t-field="doc.partner_id.name" /><br />
+                                <strong>Obra:</strong> <span t-field="doc.project_id.name" /><br />
+                                <strong>Compra:</strong> <span t-field="doc.purchase_id.name" />
+                            </div>
+                            <div class="col-6 text-end">
+                                <strong>Fecha de medición:</strong> <span t-field="doc.date" />
+                            </div>
+                        </div>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Partida</th>
+                                    <th class="text-end">Ud.</th>
+                                    <th class="text-end">Medido antes</th>
+                                    <th class="text-end">A origen</th>
+                                    <th class="text-end">Este periodo</th>
+                                    <th class="text-end">Precio</th>
+                                    <th class="text-end">Importe</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="doc.line_ids.filtered(lambda l: l.qty_period)" t-as="line">
+                                    <tr>
+                                        <td><span t-field="line.name" /></td>
+                                        <td class="text-end"><span t-field="line.product_uom.name" /></td>
+                                        <td class="text-end"><span t-field="line.qty_previous" /></td>
+                                        <td class="text-end"><span t-field="line.qty_origin" /></td>
+                                        <td class="text-end"><span t-field="line.qty_period" /></td>
+                                        <td class="text-end"><span t-field="line.price_unit" /></td>
+                                        <td class="text-end"><span t-field="line.amount" /></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="6" class="text-end"><strong>Importe a facturar (sin IVA)</strong></td>
+                                    <td class="text-end"><strong><span t-field="doc.amount_total" /></strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                        <p class="mt-4">
+                            Facture <strong>exactamente este importe</strong> indicando en la factura la referencia
+                            <strong t-field="doc.name" /> y la compra <strong t-field="doc.purchase_id.name" />.
+                            Las facturas que no correspondan a una relación valorada se revisarán antes de pagarse.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
