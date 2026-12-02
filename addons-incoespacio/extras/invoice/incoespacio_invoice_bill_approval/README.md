@@ -1,0 +1,26 @@
+# Incoespacio: Visto bueno de facturas de proveedor
+
+Ninguna factura de proveedor se paga sin que la confirme quien sabe si el trabajo es real.
+
+## Quién da el visto bueno
+
+- **Factura de obra:** el jefe de esa obra (el responsable del proyecto).
+- **Factura que no es de obra** (gestoría, oficina…): facturación.
+- **Abonos:** no lo necesitan, porque bajan lo que se paga.
+
+## Cómo se usa
+
+- Cada factura nueva entra **esperando visto bueno** (recuadro amarillo). El jefe de obra recibe un aviso de IncoBot y tiene el menú **Proveedores → Facturas de mis obras**: amarillo lo que espera, verde lo aprobado, rojo lo rechazado.
+- **Reconocer:** «este trabajo se ha hecho y el importe es el que toca». Si la factura tiene líneas ya facturadas antes (en rojo), hay que escribir por qué está bien.
+- **Rechazar:** con el motivo. No se pagará, y facturación recibe aviso para reclamar al proveedor. También se puede rechazar una ya aprobada mientras no esté pagada.
+- Se pueden marcar varias a la vez desde la lista.
+- Si alguien cambia la factura después del visto bueno (proveedor, número, obra, líneas o total), el visto bueno se anula.
+
+## El pago
+
+- **No se puede pagar** una factura que espera visto bueno o está rechazada: ni con «Registrar pago», ni en una remesa, ni casándola con el extracto del banco. Sí se puede casar con un abono del proveedor.
+- **Urgencias:** facturación puede usar **«Pagar sin visto bueno»** escribiendo el motivo. Queda en la factura.
+
+## Al instalar
+
+Las facturas ya publicadas quedan aprobadas («Anterior al visto bueno»), para no frenar pagos en curso. Los borradores pasan a esperar visto bueno.

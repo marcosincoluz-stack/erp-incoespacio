@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_move_form_bill_approval" model="ir.ui.view">
+        <field name="name">account.move.form.bill.approval</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="bill_can_review" invisible="1" />
+                <button
+          name="action_bill_review"
+          type="object"
+          string="Reconocer"
+          class="btn-primary"
+          icon="fa-thumbs-up"
+          context="{'bill_review_action': 'approve'}"
+          invisible="move_type != 'in_invoice' or state == 'cancel' or bill_review_state not in ('pending', 'rejected') or not bill_can_review"
+        />
+                <button
+          name="action_bill_review"
+          type="object"
+          string="Rechazar"
+          class="btn-secondary"
+          icon="fa-thumbs-down"
+          context="{'bill_review_action': 'reject'}"
+          invisible="move_type != 'in_invoice' or state == 'cancel' or bill_review_state not in ('pending', 'approved', 'forced') or payment_state not in ('not_paid', False) or not bill_can_review"
+        />
+                <button
+          name="action_bill_review"
+          type="object"
+          string="Pagar sin visto bueno"
+          class="btn-secondary"
+          icon="fa-exclamation-triangle"
+          groups="incoespacio_security.group_invoice_validator"
+          context="{'bill_review_action': 'force'}"
+          invisible="move_type != 'in_invoice' or state != 'posted' or bill_review_state not in ('pending', 'rejected')"
+        />
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
+                <attribute
+          name="invisible"
+        >state != 'posted' or payment_state not in ('not_paid', 'partial') or move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt') or bill_review_state in ('pending', 'rejected')</attribute>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="bill_review_state" invisible="1" />
+                <div
+          class="alert alert-warning mb-2"
+          role="status"
+          invisible="move_type != 'in_invoice' or state == 'cancel' or bill_review_state != 'pending'"
+        >
+                    <strong><i class="fa fa-hourglass-half me-1" title="Visto bueno" />Espera el visto bueno</strong>
+                    de <field name="bill_reviewer_id" class="oe_inline" readonly="1" options="{'no_open': True}" />
+                    <span invisible="bill_reviewer_id">facturación (no es de obra)</span>.
+                    No se podrá pagar hasta entonces.
+                </div>
+                <div
+          class="alert alert-danger mb-2"
+          role="alert"
+          invisible="move_type != 'in_invoice' or bill_review_state != 'rejected'"
+        >
+                    <strong><i class="fa fa-thumbs-down me-1" title="Rechazada" />Rechazada</strong>
+                    por <field name="bill_review_uid" class="oe_inline" readonly="1" options="{'no_open': True}" />:
+                    <field name="bill_review_note" class="oe_inline" readonly="1" />
+                    No se pagará. Reclámala al proveedor.
+                </div>
+                <div
+          class="alert alert-info mb-2"
+          role="status"
+          invisible="move_type != 'in_invoice' or bill_review_state != 'forced'"
+        >
+                    <strong>Pagada sin visto bueno</strong>
+                    por decisión de <field
+            name="bill_review_uid"
+            class="oe_inline"
+            readonly="1"
+            options="{'no_open': True}"
+          />:
+                    <field name="bill_review_note" class="oe_inline" readonly="1" />
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_in_invoice_bill_tree_bill_approval" model="ir.ui.view">
+        <field name="name">account.move.tree.bill.approval</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='payment_state']" position="before">
+                <field
+          name="bill_review_state"
+          widget="badge"
+          optional="show"
+          column_invisible="context.get('default_move_type') not in ('in_invoice', 'in_refund')"
+          decoration-success="bill_review_state == 'approved'"
+          decoration-warning="bill_review_state == 'pending'"
+          decoration-danger="bill_review_state == 'rejected'"
+          decoration-info="bill_review_state == 'forced'"
+        />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_bill_review_tree" model="ir.ui.view">
+        <field name="name">account.move.tree.bill.review</field>
+        <field name="model">account.move</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <tree
+        string="Facturas de mis obras"
+        create="0"
+        decoration-warning="bill_review_state == 'pending'"
+        decoration-danger="bill_review_state == 'rejected'"
+        decoration-success="bill_review_state in ('approved', 'forced')"
+      >
+                <header>
+                    <button
+            name="action_bill_review"
+            type="object"
+            string="Reconocer"
+            class="btn-primary"
+            context="{'bill_review_action': 'approve'}"
+          />
+                    <button
+            name="action_bill_review"
+            type="object"
+            string="Rechazar"
+            context="{'bill_review_action': 'reject'}"
+          />
+                </header>
+                <field name="invoice_date" />
+                <field name="ref" string="Número" />
+                <field name="partner_id" />
+                <field name="project_id" />
+                <field name="amount_total" sum="Total" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="bill_repeat_count" string="Líneas ya facturadas" optional="show" />
+                <field name="bill_review_state" widget="badge" />
+                <field name="payment_state" widget="badge" optional="show" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_move_search_bill_approval" model="ir.ui.view">
+        <field name="name">account.move.search.bill.approval</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='draft']" position="before">
+                <filter
+          name="bill_review_mine"
+          string="Esperan mi visto bueno"
+          domain="[('bill_review_state', '=', 'pending'), ('project_id.user_id', '=', uid)]"
+        />
+                <filter
+          name="bill_review_pending"
+          string="Esperan visto bueno"
+          domain="[('bill_review_state', '=', 'pending')]"
+        />
+                <filter
+          name="bill_review_rejected"
+          string="Rechazadas"
+          domain="[('bill_review_state', '=', 'rejected')]"
+        />
+                <separator />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_bill_review_mine" model="ir.actions.act_window">
+        <field name="name">Facturas de mis obras</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_bill_review_tree" />
+        <field
+      name="domain"
+    >[('move_type', '=', 'in_invoice'), ('project_id.user_id', '=', uid), ('state', '!=', 'cancel')]</field>
+        <field name="context">{'default_move_type': 'in_invoice', 'search_default_bill_review_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tienes facturas esperando tu visto bueno.</p>
+            <p>Aquí salen las facturas de proveedor de las obras de las que eres responsable.</p>
+        </field>
+    </record>
+
+    <menuitem
+    id="menu_bill_review_mine"
+    name="Facturas de mis obras"
+    parent="account.menu_finance_payables"
+    action="action_bill_review_mine"
+    sequence="2"
+  />
+</odoo>
