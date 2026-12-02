@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_measure_purchase_user,construction.purchase.measure purchase,model_construction_purchase_measure,purchase.group_purchase_user,1,1,1,1
+access_measure_measurer,construction.purchase.measure measurer,model_construction_purchase_measure,group_purchase_measurer,1,0,1,0
+access_purchase_order_measurer,purchase.order measurer,purchase.model_purchase_order,group_purchase_measurer,1,0,0,0
+access_purchase_order_line_measurer,purchase.order.line measurer,purchase.model_purchase_order_line,group_purchase_measurer,1,1,0,0
