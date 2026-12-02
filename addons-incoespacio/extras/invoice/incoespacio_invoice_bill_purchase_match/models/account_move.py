@@ -1,4 +1,5 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 from odoo.tools import float_compare, format_date
 
 from .purchase_match import _net_price
@@ -31,6 +32,9 @@ class AccountMove(models.Model):
     )
     bill_purchase_candidate_ids = fields.Many2many(
         "purchase.order", string="Compras posibles", copy=False, readonly=True
+    )
+    bill_auto_approved = fields.Boolean(
+        string="Aprobada sola", copy=False, readonly=True
     )
     bill_match_mode = fields.Selection(
         [
@@ -183,18 +187,19 @@ class AccountMove(models.Model):
                 _("Factura %.2f sin IVA y la relación valorada %s es de %.2f.")
                 % (self.amount_untaxed, valuation.name, valuation.amount_total)
             )
-        # El copia y pega con referencia: la relación ya la cobró otra factura.
+        # El copia y pega con referencia: otra factura (publicada o en borrador)
+        # ya cobra esta relación.
         other = self.search(
             [
                 ("bill_valuation_id", "=", valuation.id),
-                ("state", "=", "posted"),
+                ("state", "!=", "cancel"),
                 ("id", "!=", self._origin.id or 0),
             ],
             limit=1,
         )
         if other:
             reasons.append(
-                _("La relación valorada %s ya se facturó en %s.")
+                _("La relación valorada %s ya la cobra la factura %s.")
                 % (valuation.name, other.ref or other.name)
             )
         return reasons
@@ -202,8 +207,44 @@ class AccountMove(models.Model):
     def _bill_check_run(self):
         res = super()._bill_check_run()
         if not self.env.context.get("bill_check_skip"):
+            # Lo que se aprobó solo y ahora tiene un aviso (otra factura cobra
+            # la misma relación, cambió algo…) vuelve a esperar al jefe de obra.
+            revoked = self.filtered(
+                lambda m: (
+                    m.bill_auto_approved
+                    and m.bill_review_state == "approved"
+                    and m.bill_check_reasons
+                )
+            )
+            for move in revoked:
+                move._bill_review_set(
+                    "pending",
+                    _("Aprobación automática retirada: %s")
+                    % move.bill_check_reasons.splitlines()[0],
+                    user=self.env["res.users"],
+                )
             self._bill_auto_approve()
         return res
+
+    def _bill_review_set(self, state, note=False, user=None):
+        res = super()._bill_review_set(state, note=note, user=user)
+        # sudo: el visto bueno lo puede dar el jefe de obra, que solo lee.
+        self.sudo().with_context(bill_check_skip=True, bill_review_skip=True).write(
+            {"bill_auto_approved": False}
+        )
+        return res
+
+    @api.constrains("construction_not_job", "bill_purchase_id")
+    def _check_not_job_with_purchase(self):
+        for move in self:
+            if move.construction_not_job and move.bill_purchase_id:
+                raise ValidationError(
+                    _(
+                        "%s está enlazada a la compra %s de una obra: "
+                        "no puede marcarse «no es de obra»."
+                    )
+                    % (move.ref or move.name, move.bill_purchase_id.name)
+                )
 
     def _bill_auto_approve(self):
         """Si cuadra con lo medido, el visto bueno ya lo dio el jefe de obra al
@@ -231,6 +272,9 @@ class AccountMove(models.Model):
             if move.bill_valuation_id:
                 note += _(" (relación valorada %s)") % move.bill_valuation_id.name
             move._bill_review_set("approved", note, user=last.user_id)
+            move.sudo().with_context(bill_check_skip=True, bill_review_skip=True).write(
+                {"bill_auto_approved": True}
+            )
             approved |= move
         return approved
 

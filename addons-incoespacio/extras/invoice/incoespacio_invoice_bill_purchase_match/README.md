@@ -17,8 +17,12 @@ Al enlazarla, **la obra y la partida salen de la compra**: ya no se adivinan.
 - Precio distinto del pactado. Se compara el precio después del descuento, con un margen para redondeos: 0,5 % o 2 céntimos por unidad, lo que sea mayor (parámetro `incoespacio.bill_match_price_tolerance`, en %).
 - Facturado a origen mayor que lo medido (el copia y pega de la factura anterior).
 - Líneas que no están en la compra («fuera de contrato»).
-- Total distinto del de la relación valorada que cita.
-- Una relación valorada que ya cobró otra factura (el copia y pega con referencia).
+- Total distinto del de la relación valorada que cita (margen fijo de 1 €, parámetro `incoespacio.bill_match_amount_tolerance`).
+- Una relación valorada que ya cobra otra factura, publicada o en borrador (el copia y pega con referencia).
+
+Si una factura que se aprobó sola tiene después un aviso (por ejemplo, llega otra que cobra la misma relación), al volver a comprobarla (al publicarla, al cambiarla) la aprobación se retira y vuelve a esperar al jefe de obra.
+
+Una factura enlazada a la compra de una obra no puede marcarse «no es de obra».
 
 ## Aprobación sola
 

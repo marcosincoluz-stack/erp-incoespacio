@@ -1,3 +1,4 @@
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 
 from odoo.addons.incoespacio_construction_purchase_measure.tests.test_purchase_measure import (
@@ -182,7 +183,7 @@ class TestPurchaseMatch(TransactionCase):
         again = self._ocr(
             1, price=3600.0, numero=valuation.name + " bis", text="Cert. 1"
         )
-        self.assertIn("ya se facturó", again.bill_check_reasons)
+        self.assertIn("ya la cobra", again.bill_check_reasons)
         self.assertEqual(again.bill_review_state, "pending")
 
     def test_after_a_valuation_bill_only_the_new_part_fits(self):
@@ -195,3 +196,32 @@ class TestPurchaseMatch(TransactionCase):
         new_part = self._ocr(150, numero="F-NUEVA")
         self.assertEqual(new_part.bill_purchase_id, self.purchase1)
         self.assertEqual(new_part.bill_review_state, "approved")
+
+    def test_two_drafts_with_the_same_valuation_neither_is_paid_alone(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        first = self._ocr(1, price=3600.0, numero=valuation.name, text="Cert. 1")
+        self.assertEqual(first.bill_review_state, "approved")
+        second = self._ocr(
+            1, price=3600.0, numero=valuation.name + " bis", text="Cert. 1"
+        )
+        self.assertEqual(second.bill_review_state, "pending")
+        self.assertIn("ya la cobra", second.bill_check_reasons)
+        # Al publicar la primera se vuelve a comprobar: ve la segunda y se retira.
+        first.action_post()
+        self.assertEqual(first.bill_review_state, "pending")
+        self.assertFalse(first.bill_auto_approved)
+
+    def test_total_margin_is_fixed_not_a_percentage(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        # 0,5 % de 3.600 serían 18 €: con margen fijo de 1 € no pasa.
+        bill = self._ocr(1, price=3610.0, numero=valuation.name, text="Cert. 1")
+        self.assertEqual(bill.bill_review_state, "pending")
+        self.assertIn("relación valorada", bill.bill_check_reasons)
+
+    def test_bill_with_purchase_cannot_be_marked_not_obra(self):
+        self._measure(self.purchase1, 300)
+        bill = self._ocr(300)
+        with self.assertRaises(ValidationError):
+            bill.construction_not_job = True

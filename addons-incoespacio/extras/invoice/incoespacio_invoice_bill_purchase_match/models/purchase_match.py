@@ -25,6 +25,10 @@ _MIN_SCORE = 0.5
 _TOLERANCE_PARAM = "incoespacio.bill_match_price_tolerance"
 _TOLERANCE_PCT = 0.5
 _TOLERANCE_MIN = 0.02
+# El total, con margen fijo: un porcentaje dejaría pasar cientos de euros en
+# una relación grande.
+_AMOUNT_PARAM = "incoespacio.bill_match_amount_tolerance"
+_AMOUNT_TOLERANCE = 1.0
 
 
 def _net_price(line):
@@ -45,6 +49,15 @@ class AccountMove(models.Model):
             .get_param(_TOLERANCE_PARAM, _TOLERANCE_PCT)
         )
         tolerance = max(_TOLERANCE_MIN, abs(target) * pct / 100.0)
+        return abs(value - target) <= tolerance + 1e-9
+
+    def _bill_amount_close(self, value, target):
+        """¿El total de la factura es el de la relación, salvo céntimos?"""
+        tolerance = float(
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param(_AMOUNT_PARAM, _AMOUNT_TOLERANCE)
+        )
         return abs(value - target) <= tolerance + 1e-9
 
     def _bill_match_text(self, data=None):
@@ -121,7 +134,7 @@ class AccountMove(models.Model):
 
     def _bill_valuation_fits(self, valuation):
         """La factura cobra justo lo de la relación valorada."""
-        return valuation and self._bill_close_enough(
+        return valuation and self._bill_amount_close(
             self.amount_untaxed, valuation.amount_total
         )
 
