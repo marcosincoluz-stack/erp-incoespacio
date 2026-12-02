@@ -31,7 +31,7 @@
           string="Pagar sin visto bueno"
           class="btn-secondary"
           icon="fa-exclamation-triangle"
-          groups="incoespacio_security.group_invoice_validator"
+          groups="account.group_account_manager"
           context="{'bill_review_action': 'force'}"
           invisible="move_type != 'in_invoice' or state != 'posted' or bill_review_state not in ('pending', 'rejected')"
         />
@@ -48,10 +48,21 @@
           role="status"
           invisible="move_type != 'in_invoice' or state == 'cancel' or bill_review_state != 'pending'"
         >
-                    <strong><i class="fa fa-hourglass-half me-1" title="Visto bueno" />Espera el visto bueno</strong>
-                    de <field name="bill_reviewer_id" class="oe_inline" readonly="1" options="{'no_open': True}" />
-                    <span invisible="bill_reviewer_id">facturación (no es de obra)</span>.
-                    No se podrá pagar hasta entonces.
+                    <field name="bill_review_no_owner" invisible="1" />
+                    <span invisible="bill_review_no_owner">
+                        <strong><i
+                class="fa fa-hourglass-half me-1"
+                title="Visto bueno"
+              />Espera el visto bueno</strong>
+                        de <field name="bill_reviewer_id" class="oe_inline" readonly="1" options="{'no_open': True}" />
+                        <span invisible="bill_reviewer_id">facturación (no es de obra)</span>.
+                        No se podrá pagar hasta entonces.
+                    </span>
+                    <span invisible="not bill_review_no_owner">
+                        <strong>La obra no tiene responsable</strong>: nadie puede dar el visto bueno.
+                        Asigna el responsable en el proyecto. Si es urgente, el responsable de contabilidad
+                        puede pagarla sin visto bueno.
+                    </span>
                 </div>
                 <div
           class="alert alert-danger mb-2"
@@ -161,6 +172,11 @@
           name="bill_review_rejected"
           string="Rechazadas"
           domain="[('bill_review_state', '=', 'rejected')]"
+        />
+                <filter
+          name="bill_review_forced"
+          string="Pagadas sin visto bueno"
+          domain="[('bill_review_state', '=', 'forced')]"
         />
                 <separator />
             </xpath>

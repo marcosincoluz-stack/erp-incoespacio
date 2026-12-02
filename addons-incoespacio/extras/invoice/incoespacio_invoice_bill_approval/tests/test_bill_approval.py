@@ -162,10 +162,17 @@ class TestBillApproval(TransactionCase):
         self._review(copy, "approve", note="Es la segunda planta", user=self.jefe)
         self.assertEqual(copy.bill_review_state, "approved")
 
-    def test_not_obra_bill_is_reviewed_by_facturacion(self):
+    def test_not_obra_bill_needs_a_second_person(self):
         bill = self._bill(project_id=False, construction_not_job=True)
         self.assertFalse(bill.bill_reviewer_id)
-        self._review(bill, "approve")
+        with self.assertRaises(UserError):
+            self._review(bill, "approve")  # la sacó de obra quien la crea
+        other = new_test_user(
+            self.env,
+            login="otra_facturacion",
+            groups="account.group_account_invoice,incoespacio_security.group_invoice_validator",
+        )
+        self._review(bill, "approve", user=other)
         self.assertEqual(bill.bill_review_state, "approved")
 
     def test_pending_alert_goes_to_the_jefe(self):
@@ -232,3 +239,46 @@ class TestBillApproval(TransactionCase):
             bills[0].with_user(both).get_formview_id(),
             self.env.ref("incoespacio_invoice_bill_approval.view_bill_review_form").id,
         )
+
+    def test_bank_account_change_cancels_the_approval(self):
+        bank_a = self.env["res.partner.bank"].create(
+            {"acc_number": "ES9121000418450200051332", "partner_id": self.partner.id}
+        )
+        bank_b = self.env["res.partner.bank"].create(
+            {"acc_number": "ES7921000813610123456789", "partner_id": self.partner.id}
+        )
+        bill = self._bill(post=False, partner_bank_id=bank_a.id)
+        self._review(bill, "approve", user=self.jefe)
+        bill.partner_bank_id = bank_b
+        self.assertEqual(bill.bill_review_state, "pending")
+
+    def test_marking_not_obra_cancels_the_approval(self):
+        bill = self._bill(post=False)
+        self._review(bill, "approve", user=self.jefe)
+        bill.write({"project_id": False, "construction_not_job": True})
+        self.assertEqual(bill.bill_review_state, "pending")
+        self.assertEqual(bill.bill_not_job_uid, self.env.user)
+        with self.assertRaises(UserError):
+            self._review(bill, "approve")
+
+    def test_obra_without_owner_cannot_be_recognized(self):
+        orphan = self.env["project.project"].create(
+            {"name": "Obra sin jefe", "user_id": False}
+        )
+        bill = self._bill(project_id=orphan.id)
+        self.assertTrue(bill.bill_review_no_owner)
+        self.assertFalse(bill.bill_can_review)
+        with self.assertRaises(UserError):
+            self._review(bill, "approve")
+        self._review(bill, "force", note="Urgente: asignado responsable después")
+        self.assertEqual(bill.bill_review_state, "forced")
+
+    def test_only_accounting_manager_forces(self):
+        clerk = new_test_user(
+            self.env,
+            login="solo_facturacion",
+            groups="account.group_account_invoice,incoespacio_security.group_invoice_validator",
+        )
+        bill = self._bill()
+        with self.assertRaises(UserError):
+            self._review(bill, "force", note="urgente", user=clerk)

@@ -14,12 +14,14 @@ Ninguna factura de proveedor se paga sin que la confirme quien sabe si el trabaj
 - **Reconocer:** «este trabajo se ha hecho y el importe es el que toca». Si la factura tiene líneas ya facturadas antes (en rojo), hay que escribir por qué está bien.
 - **Rechazar:** con el motivo. No se pagará, y facturación recibe aviso para reclamar al proveedor. También se puede rechazar una ya aprobada mientras no esté pagada.
 - Se pueden marcar varias a la vez desde la lista.
-- Si alguien cambia la factura después del visto bueno (proveedor, número, obra, líneas o total), el visto bueno se anula.
+- Si alguien cambia la factura después del visto bueno (proveedor, número, obra, «no es de obra», cuenta bancaria de destino, líneas o total), el visto bueno se anula.
+- **Obra sin responsable:** nadie puede reconocer sus facturas; hay que asignar el responsable en el proyecto (o pagarla sin visto bueno, ver abajo).
+- **«No es de obra»:** quien marca una factura como «no es de obra» no puede ser quien la apruebe; la aprueba otra persona de facturación.
 
 ## El pago
 
 - **No se puede pagar** una factura que espera visto bueno o está rechazada: ni con «Registrar pago», ni en una remesa, ni casándola con el extracto del banco. Sí se puede casar con un abono del proveedor.
-- **Urgencias:** facturación puede usar **«Pagar sin visto bueno»** escribiendo el motivo. Queda en la factura.
+- **Urgencias:** el responsable de contabilidad (Administrador de contabilidad) puede usar **«Pagar sin visto bueno»** escribiendo el motivo. Queda en la factura, y el filtro «Pagadas sin visto bueno» las lista todas.
 
 ## Permiso para los jefes de obra
 

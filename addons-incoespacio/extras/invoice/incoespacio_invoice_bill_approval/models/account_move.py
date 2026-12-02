@@ -8,6 +8,8 @@ from odoo.exceptions import UserError
 from odoo.tools import formatLang
 
 VALIDATOR = "incoespacio_security.group_invoice_validator"
+# Pagar sin visto bueno: solo el responsable de contabilidad.
+FORCER = "account.group_account_manager"
 REVIEWER = "incoespacio_invoice_bill_approval.group_bill_reviewer"
 BLOCKING = ("pending", "rejected")
 _STATES = [
@@ -18,7 +20,15 @@ _STATES = [
 ]
 _DONE = {"approve": "approved", "reject": "rejected", "force": "forced"}
 # Si cambia algo de esto después del visto bueno, hay que volver a darlo.
-_WATCHED = {"partner_id", "ref", "project_id", "invoice_line_ids", "line_ids"}
+_WATCHED = {
+    "partner_id",
+    "ref",
+    "project_id",
+    "invoice_line_ids",
+    "line_ids",
+    "partner_bank_id",
+    "construction_not_job",
+}
 
 
 class AccountMove(models.Model):
@@ -42,6 +52,15 @@ class AccountMove(models.Model):
         help="El jefe de la obra. Vacío: facturación (facturas que no son de obra).",
     )
     bill_can_review = fields.Boolean(compute="_compute_bill_reviewer")
+    bill_review_no_owner = fields.Boolean(
+        string="Obra sin responsable", compute="_compute_bill_reviewer"
+    )
+    bill_not_job_uid = fields.Many2one(
+        "res.users",
+        string="Marcada «no es de obra» por",
+        copy=False,
+        readonly=True,
+    )
 
     @api.depends("project_id.user_id", "construction_not_job")
     @api.depends_context("uid")
@@ -49,18 +68,30 @@ class AccountMove(models.Model):
         validator = self.env.user.has_group(VALIDATOR)
         for move in self:
             reviewer = move._bill_reviewer()
+            # Factura de obra sin jefe asignado: nadie la reconoce (facturación
+            # solo puede pagarla sin visto bueno, con motivo).
+            no_owner = move._bill_is_obra() and not reviewer
             move.bill_reviewer_id = reviewer
-            move.bill_can_review = reviewer == self.env.user if reviewer else validator
+            move.bill_review_no_owner = no_owner
+            move.bill_can_review = (
+                reviewer == self.env.user if reviewer else (validator and not no_owner)
+            )
+
+    def _bill_is_obra(self):
+        return bool(self.project_id) and not self.construction_not_job
 
     def _bill_reviewer(self):
         """Quien sabe si el trabajo es real: el jefe de la obra."""
         self.ensure_one()
-        if self.project_id and not self.construction_not_job:
+        if self._bill_is_obra():
             return self.project_id.user_id
         return self.env["res.users"]
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("construction_not_job"):
+                vals["bill_not_job_uid"] = self.env.uid
         moves = super().create(vals_list)
         fresh = moves.filtered(lambda m: not m.bill_review_state)
         fresh.filtered(lambda m: m.move_type == "in_invoice").with_context(
@@ -73,6 +104,9 @@ class AccountMove(models.Model):
         return moves
 
     def write(self, vals):
+        if vals.get("construction_not_job"):
+            # Quien la saca de obra no puede ser quien la apruebe.
+            vals = dict(vals, bill_not_job_uid=self.env.uid)
         res = super().write(vals)
         if not self.env.context.get("bill_review_skip") and vals.keys() & _WATCHED:
             stale = self.filtered(
@@ -90,7 +124,8 @@ class AccountMove(models.Model):
         return res
 
     def _bill_review_fingerprint(self):
-        """Huella de lo que se aprobó: proveedor, número, total, obra y líneas."""
+        """Huella de lo que se aprobó: proveedor, número, total, obra, «no es de
+        obra», cuenta bancaria de destino y líneas."""
         self.ensure_one()
         lines = [
             (line.name or "", round(line.quantity, 4), round(line.price_unit, 4))
@@ -104,6 +139,8 @@ class AccountMove(models.Model):
                 self.ref or "",
                 round(self.amount_total, 2),
                 self.project_id.id,
+                bool(self.construction_not_job),
+                self.partner_bank_id.id,
                 lines,
             ]
         )
@@ -150,12 +187,35 @@ class AccountMove(models.Model):
             raise UserError(_("Solo las facturas de proveedor llevan visto bueno."))
         name = self.ref or self.name
         if action == "force":
-            if not self.env.user.has_group(VALIDATOR):
-                raise UserError(_("Solo facturación puede pagar sin visto bueno."))
+            if not self.env.user.has_group(FORCER):
+                raise UserError(
+                    _(
+                        "Solo el responsable de contabilidad puede pagar sin visto bueno."
+                    )
+                )
         elif not (self.bill_can_review or self.env.user.has_group(VALIDATOR)):
             raise UserError(
                 _("%s la revisa %s, el jefe de su obra.")
                 % (name, self.bill_reviewer_id.name)
+            )
+        if action == "approve" and self.bill_review_no_owner:
+            raise UserError(
+                _(
+                    "La obra de %s no tiene responsable: asígnalo en el proyecto. "
+                    "Si es urgente, el responsable de contabilidad puede pagarla sin visto bueno."
+                )
+                % name
+            )
+        if (
+            action == "approve"
+            and self.construction_not_job
+            and self.bill_not_job_uid == self.env.user
+        ):
+            raise UserError(
+                _(
+                    "%s la marcaste tú como «no es de obra»: la aprueba otra persona de facturación."
+                )
+                % name
             )
         if action == "approve" and not self.bill_can_review:
             raise UserError(
@@ -189,6 +249,8 @@ class AccountMove(models.Model):
                     move.bill_review_uid.name or "",
                     move.bill_review_note or "",
                 )
+            elif move.bill_review_no_owner:
+                why = _("su obra no tiene responsable que dé el visto bueno")
             else:
                 why = _("espera el visto bueno de %s") % (
                     move.bill_reviewer_id.name or _("facturación")
