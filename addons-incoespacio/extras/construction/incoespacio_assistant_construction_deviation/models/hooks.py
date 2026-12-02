@@ -9,6 +9,9 @@ from odoo import api, models
 
 def _orders(lines):
     """Las obras de unas líneas: por su partida y por la obra del documento."""
+    # sudo justificado: solo se buscan obras para recomprobar avisos; quien
+    # guarda (p. ej. el jefe de obra midiendo) puede no tener acceso a ventas.
+    lines = lines.sudo()
     orders = lines.construction_line_id.order_id
     if lines._name == "purchase.order.line":
         projects = lines.order_id.project_id
