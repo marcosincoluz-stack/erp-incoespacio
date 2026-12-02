@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="group_bill_reviewer" model="res.groups">
+        <field name="name">Obra: visto bueno de facturas</field>
+        <field name="category_id" ref="base.module_category_services_project" />
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]" />
+        <field
+      name="comment"
+    >Para jefes de obra. Ven solo las facturas de proveedor de las obras de las que son responsables y pueden reconocerlas o rechazarlas. No pueden editarlas, publicarlas ni pagarlas.</field>
+    </record>
+
+    <record id="rule_bill_reviewer_move" model="ir.rule">
+        <field name="name">Visto bueno: facturas de proveedor de mis obras</field>
+        <field name="model_id" ref="account.model_account_move" />
+        <field name="groups" eval="[(4, ref('group_bill_reviewer'))]" />
+        <field
+      name="domain_force"
+    >[('move_type', 'in', ('in_invoice', 'in_refund')), ('project_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <record id="rule_bill_reviewer_move_line" model="ir.rule">
+        <field name="name">Visto bueno: líneas de facturas de mis obras</field>
+        <field name="model_id" ref="account.model_account_move_line" />
+        <field name="groups" eval="[(4, ref('group_bill_reviewer'))]" />
+        <field
+      name="domain_force"
+    >[('move_id.move_type', 'in', ('in_invoice', 'in_refund')), ('move_id.project_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Las reglas de grupo se suman: sin estas, un contable que además tenga
+         el permiso de visto bueno pasaría a ver solo las facturas de sus obras. -->
+    <record id="rule_account_users_all_moves" model="ir.rule">
+        <field name="name">Contabilidad: todas las facturas</field>
+        <field name="model_id" ref="account.model_account_move" />
+        <field
+      name="groups"
+      eval="[(4, ref('account.group_account_invoice')), (4, ref('account.group_account_readonly'))]"
+    />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_account_users_all_move_lines" model="ir.rule">
+        <field name="name">Contabilidad: todas las líneas de factura</field>
+        <field name="model_id" ref="account.model_account_move_line" />
+        <field
+      name="groups"
+      eval="[(4, ref('account.group_account_invoice')), (4, ref('account.group_account_readonly'))]"
+    />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

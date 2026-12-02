@@ -167,11 +167,126 @@
         </field>
     </record>
 
+    <!-- Ficha ligera para el jefe de obra: lo que necesita para decidir, sin
+         diarios ni cuentas, que no puede leer sin permisos de contabilidad. -->
+    <record id="view_bill_review_form" model="ir.ui.view">
+        <field name="name">account.move.form.bill.review</field>
+        <field name="model">account.move</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Factura de proveedor" create="0" edit="0" delete="0">
+                <header>
+                    <field name="bill_can_review" invisible="1" />
+                    <field name="move_type" invisible="1" />
+                    <field name="payment_state" invisible="1" />
+                    <button
+            name="action_bill_review"
+            type="object"
+            string="Reconocer"
+            class="btn-primary"
+            icon="fa-thumbs-up"
+            context="{'bill_review_action': 'approve'}"
+            invisible="move_type != 'in_invoice' or bill_review_state not in ('pending', 'rejected') or not bill_can_review"
+          />
+                    <button
+            name="action_bill_review"
+            type="object"
+            string="Rechazar"
+            icon="fa-thumbs-down"
+            context="{'bill_review_action': 'reject'}"
+            invisible="move_type != 'in_invoice' or bill_review_state not in ('pending', 'approved', 'forced') or payment_state not in ('not_paid', False) or not bill_can_review"
+          />
+                    <field name="bill_review_state" widget="statusbar" statusbar_visible="pending,approved" />
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="bill_review_state != 'rejected'">
+                    <strong>Rechazada:</strong> <field name="bill_review_note" class="oe_inline" />
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not bill_check_reasons">
+                    <strong>Revisa esta factura:</strong>
+                    <field name="bill_check_reasons" class="d-block" />
+                </div>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="partner_id" readonly="1" options="{'no_open': True}" /></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ref" string="Número de factura" />
+                            <field name="invoice_date" />
+                            <field name="project_id" options="{'no_open': True}" />
+                        </group>
+                        <group>
+                            <field name="amount_untaxed" />
+                            <field name="amount_total" />
+                            <field name="currency_id" invisible="1" />
+                            <field name="bill_review_uid" invisible="not bill_review_uid" />
+                        </group>
+                    </group>
+                    <field name="invoice_line_ids" readonly="1">
+                        <tree
+              decoration-danger="bill_repeat_line_id and not bill_repeat_recurrent"
+              decoration-muted="bill_repeat_recurrent"
+            >
+                            <field name="display_type" column_invisible="1" />
+                            <field name="bill_repeat_line_id" column_invisible="1" />
+                            <field name="bill_repeat_recurrent" column_invisible="1" />
+                            <field name="name" />
+                            <field name="quantity" />
+                            <field name="price_unit" />
+                            <field name="price_subtotal" />
+                            <field name="currency_id" column_invisible="1" />
+                            <field name="bill_repeat_move_id" options="{'no_open': True}" />
+                        </tree>
+                    </field>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_ids" />
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_bill_review_search" model="ir.ui.view">
+        <field name="name">account.move.search.bill.review</field>
+        <field name="model">account.move</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id" />
+                <field name="project_id" />
+                <field name="ref" string="Número" />
+                <filter
+          name="bill_review_pending"
+          string="Esperan visto bueno"
+          domain="[('bill_review_state', '=', 'pending')]"
+        />
+                <filter
+          name="bill_review_rejected"
+          string="Rechazadas"
+          domain="[('bill_review_state', '=', 'rejected')]"
+        />
+                <filter
+          name="with_repeated"
+          string="Con líneas ya facturadas"
+          domain="[('bill_repeat_count', '>', 0)]"
+        />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}" />
+                    <filter name="group_partner" string="Proveedor" context="{'group_by': 'partner_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_bill_review_mine" model="ir.actions.act_window">
         <field name="name">Facturas de mis obras</field>
         <field name="res_model">account.move</field>
         <field name="view_mode">tree,form</field>
-        <field name="view_id" ref="view_bill_review_tree" />
+        <field name="search_view_id" ref="view_bill_review_search" />
+        <field
+      name="view_ids"
+      eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_bill_review_tree')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_bill_review_form')})]"
+    />
         <field
       name="domain"
     >[('move_type', '=', 'in_invoice'), ('project_id.user_id', '=', uid), ('state', '!=', 'cancel')]</field>
@@ -188,5 +303,14 @@
     parent="account.menu_finance_payables"
     action="action_bill_review_mine"
     sequence="2"
+  />
+    <!-- El jefe de obra sin contabilidad no ve el menú de Facturación. -->
+    <menuitem
+    id="menu_bill_review_root"
+    name="Facturas de obra"
+    action="action_bill_review_mine"
+    groups="group_bill_reviewer"
+    web_icon="account,static/description/icon.png"
+    sequence="45"
   />
 </odoo>

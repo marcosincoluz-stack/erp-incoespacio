@@ -21,6 +21,16 @@ Ninguna factura de proveedor se paga sin que la confirme quien sabe si el trabaj
 - **No se puede pagar** una factura que espera visto bueno o está rechazada: ni con «Registrar pago», ni en una remesa, ni casándola con el extracto del banco. Sí se puede casar con un abono del proveedor.
 - **Urgencias:** facturación puede usar **«Pagar sin visto bueno»** escribiendo el motivo. Queda en la factura.
 
+## Permiso para los jefes de obra
+
+En *Ajustes → Usuarios*, a cada jefe de obra se le marca **«Obra: visto bueno de facturas»** (en el apartado de Proyecto). Con él:
+
+- Ve solo las facturas de proveedor de las obras de las que es responsable. No ve las de otras obras ni las de clientes.
+- Solo puede **Reconocer** o **Rechazar**. No puede editar la factura, publicarla ni pagarla.
+- Tiene su propio menú, **«Facturas de obra»**, y una ficha sencilla de cada factura: proveedor, número, obra, importe, líneas (en rojo las ya facturadas) y el PDF en el historial.
+
+No hace falta darle el permiso de facturación de Odoo. Si ya lo tiene porque hace otras cosas, puede tener los dos y sigue viéndolo todo.
+
 ## Al instalar
 
 Las facturas ya publicadas quedan aprobadas («Anterior al visto bueno»), para no frenar pagos en curso. Los borradores pasan a esperar visto bueno.

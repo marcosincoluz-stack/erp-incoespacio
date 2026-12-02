@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase, new_test_user
 
 
@@ -177,3 +177,58 @@ class TestBillApproval(TransactionCase):
         self.assertEqual(rows[bill][1], self.jefe)
         self._review(bill, "approve", user=self.jefe)
         self.assertNotIn(bill, [row[0] for row in atype._collect()])
+
+    def test_jefe_with_only_the_review_permission(self):
+        reviewer = (
+            "base.group_user,incoespacio_invoice_bill_approval.group_bill_reviewer"
+        )
+        solo = new_test_user(self.env, login="jefe_solo", groups=reviewer)
+        obra = self.env["project.project"].create(
+            {"name": "Obra de Solo", "user_id": solo.id}
+        )
+        mine = self._bill(project_id=obra.id)
+        other = self._bill()
+        Move = self.env["account.move"].with_user(solo)
+        self.assertEqual(Move.search([("id", "in", (mine | other).ids)]), mine)
+        with self.assertRaises(AccessError):
+            other.with_user(solo).read(["ref"])
+        with self.assertRaises(AccessError):
+            mine.with_user(solo).write({"ref": "CAMBIADA"})
+        with self.assertRaises(UserError):
+            mine.with_user(solo).action_register_payment()
+        # Su ficha ligera carga y lee sin permisos de contabilidad.
+        form_id = mine.with_user(solo).get_formview_id()
+        light = self.env.ref("incoespacio_invoice_bill_approval.view_bill_review_form")
+        self.assertEqual(form_id, light.id)
+        Move.get_views([(form_id, "form")])
+        mine.with_user(solo).read(
+            [
+                "partner_id",
+                "ref",
+                "amount_total",
+                "bill_check_reasons",
+                "bill_review_state",
+            ]
+        )
+        mine.invoice_line_ids.with_user(solo).read(
+            ["name", "quantity", "price_unit", "price_subtotal", "bill_repeat_move_id"]
+        )
+        self._review(mine, "approve", user=solo)
+        self.assertEqual(mine.bill_review_state, "approved")
+        self.assertEqual(mine.message_ids[:1].author_id, solo.partner_id)
+
+    def test_accountant_with_review_permission_still_sees_everything(self):
+        groups = (
+            "account.group_account_invoice,"
+            "incoespacio_invoice_bill_approval.group_bill_reviewer"
+        )
+        both = new_test_user(self.env, login="contable_jefe", groups=groups)
+        bills = self._bill() | self._bill(price=50)
+        found = (
+            self.env["account.move"].with_user(both).search([("id", "in", bills.ids)])
+        )
+        self.assertEqual(found, bills)
+        self.assertNotEqual(
+            bills[0].with_user(both).get_formview_id(),
+            self.env.ref("incoespacio_invoice_bill_approval.view_bill_review_form").id,
+        )

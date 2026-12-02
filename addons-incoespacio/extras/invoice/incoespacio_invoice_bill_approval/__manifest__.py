@@ -8,6 +8,7 @@
     "license": "LGPL-3",
     "depends": ["incoespacio_invoice_bill_check", "incoespacio_assistant_done"],
     "data": [
+        "security/security.xml",
         "security/ir.model.access.csv",
         "data/alert_type_data.xml",
         "wizard/review_wizard_views.xml",

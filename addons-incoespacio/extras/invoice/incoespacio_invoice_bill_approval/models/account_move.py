@@ -8,6 +8,7 @@ from odoo.exceptions import UserError
 from odoo.tools import formatLang
 
 VALIDATOR = "incoespacio_security.group_invoice_validator"
+REVIEWER = "incoespacio_invoice_bill_approval.group_bill_reviewer"
 BLOCKING = ("pending", "rejected")
 _STATES = [
     ("pending", "Espera visto bueno"),
@@ -110,7 +111,9 @@ class AccountMove(models.Model):
 
     def _bill_review_set(self, state, note=False, user=None):
         user = self.env.user if user is None else user
-        for move in self:
+        # sudo justificado: el jefe de obra solo puede leer la factura; los
+        # permisos ya se han comprobado en _bill_review_check.
+        for move in self.sudo():
             move.with_context(bill_review_skip=True).write(
                 {
                     "bill_review_state": state,
@@ -127,7 +130,11 @@ class AccountMove(models.Model):
             body = Markup("<b>%s</b> (%s)") % (label, who)
             if note:
                 body += Markup("<br/>%s") % note
-            move.message_post(body=body, subtype_xmlid="mail.mt_note")
+            move.message_post(
+                body=body,
+                subtype_xmlid="mail.mt_note",
+                author_id=(user or self.env.user).partner_id.id,
+            )
         self.env["assistant.alert"]._recheck_later(self)
 
     def _bill_review_apply(self, action, note=False):
@@ -200,6 +207,20 @@ class AccountMove(models.Model):
         return self.filtered(
             lambda m: m.move_type == "in_invoice" and m.bill_review_state in BLOCKING
         )
+
+    def get_formview_id(self, access_uid=None):
+        # Al abrir una factura desde un aviso, el jefe de obra sin contabilidad
+        # ve su ficha ligera: la de contabilidad no la puede leer.
+        user = self.env["res.users"].browse(access_uid) if access_uid else self.env.user
+        if (
+            user.has_group(REVIEWER)
+            and not user.has_group("account.group_account_readonly")
+            and not user.has_group("account.group_account_invoice")
+        ):
+            return self.env.ref(
+                "incoespacio_invoice_bill_approval.view_bill_review_form"
+            ).id
+        return super().get_formview_id(access_uid=access_uid)
 
     def action_register_payment(self):
         blocked = self._bill_payment_blocked()

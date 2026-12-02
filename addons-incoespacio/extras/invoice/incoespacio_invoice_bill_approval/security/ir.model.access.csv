@@ -1,2 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_bill_review_wizard,bill.review.wizard,model_bill_review_wizard,base.group_user,1,1,1,1
+access_account_move_bill_reviewer,account.move bill reviewer,account.model_account_move,group_bill_reviewer,1,0,0,0
+access_account_move_line_bill_reviewer,account.move.line bill reviewer,account.model_account_move_line,group_bill_reviewer,1,0,0,0
