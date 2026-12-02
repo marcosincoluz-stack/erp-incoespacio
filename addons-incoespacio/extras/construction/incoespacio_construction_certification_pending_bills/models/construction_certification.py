@@ -56,13 +56,9 @@ class ConstructionCertification(models.Model):
     @api.depends("project_id", "date", "state")
     def _compute_coverable(self):
         for cert in self:
-            last = cert._last_confirmed_cert()
-            cert.last_confirmed_cert_id = last
+            cert.last_confirmed_cert_id = cert._last_confirmed_cert()
+            cert.order_fully_certified = cert._order_fully_certified()
             cert.coverable_bill_count = len(cert._coverable_bills())
-            cert.order_fully_certified = bool(last) and all(
-                line.qty_origin >= line.qty_budget
-                for line in last.line_ids.filtered(lambda l: not l.display_type)
-            )
 
     def _last_confirmed_cert(self):
         """La última certificación aprobada de la obra, sin contar esta."""
@@ -77,19 +73,24 @@ class ConstructionCertification(models.Model):
             limit=1,
         )
 
+    def _order_fully_certified(self):
+        last = self._last_confirmed_cert()
+        lines = last.line_ids.filtered(lambda l: not l.display_type)
+        return bool(lines) and all(l.qty_origin >= l.qty_budget for l in lines)
+
     def _coverable_bills(self, late=True):
-        """Facturas pendientes que ya cubre la última certificación aprobada:
-        con todas sus partidas ya certificadas enteras (no queda nada que
-        medir) y, si late, también las fechadas antes que ella."""
+        """Facturas pendientes que ya cubre la última certificación aprobada.
+
+        - Obra certificada entera: las imputadas a partida. No queda nada que
+          medir. Con la obra a medias no: una factura a una partida ya
+          certificada suele ser una partida mal puesta (lo avisa el asistente).
+        - Si late, también las fechadas antes de esa certificación.
+        """
         self.ensure_one()
         last = self._last_confirmed_cert()
         if not last:
             return self.env["account.move"]
-        done = last.line_ids.filtered(
-            lambda l: (
-                not l.display_type and l.qty_budget and l.qty_origin >= l.qty_budget
-            )
-        ).sale_order_line_id
+        full = self._order_fully_certified()
 
         def covered(bill):
             if late and bill.invoice_date and bill.invoice_date < last.date:
@@ -97,7 +98,7 @@ class ConstructionCertification(models.Model):
             lines = bill.invoice_line_ids.filtered(
                 lambda l: l.display_type == "product"
             )
-            return bool(lines) and all(l.construction_line_id in done for l in lines)
+            return full and bool(lines) and all(l.construction_line_id for l in lines)
 
         return self.pending_bill_ids.filtered(covered)
 
@@ -117,8 +118,8 @@ class ConstructionCertification(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        # Al abrir una certificación nueva, lo ya certificado entero no vuelve a
-        # pedir medir. Las tardías de partidas a medias las decide el jefe de obra.
+        # Al abrir una certificación de una obra ya certificada entera, sus
+        # facturas no vuelven a pedir medir. Las tardías las decide el jefe de obra.
         certs = super().create(vals_list)
         certs.filtered(lambda c: c.state == "draft").action_cover_bills(late=False)
         return certs

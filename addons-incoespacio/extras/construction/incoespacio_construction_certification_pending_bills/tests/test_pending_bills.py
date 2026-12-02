@@ -190,7 +190,7 @@ class TestPendingBills(TransactionCase):
         full = self._full_cert()
         partida = self.order.order_line.filtered(lambda l: not l.display_type)[:1]
         bill = self._partida_bill(80, full.date, partida)
-        no_partida = self._bill(30, full.date)
+        no_partida = self._partida_bill(30, full.date, False)
         new = self._cert()
         self.assertEqual(bill.certification_id, full)
         self.assertFalse(no_partida.certification_id)
