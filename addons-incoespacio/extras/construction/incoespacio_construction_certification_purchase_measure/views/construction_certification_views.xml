@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_construction_certification_form_purchase_measure" model="ir.ui.view">
+        <field name="name">construction.certification.form.purchase.measure</field>
+        <field name="model">construction.certification</field>
+        <field
+      name="inherit_id"
+      ref="incoespacio_construction_certification_assistant.view_construction_certification_form_assistant"
+    />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="measured_line_count" invisible="1" />
+                <button
+          name="action_fill_from_measures"
+          type="object"
+          string="Rellenar con las mediciones"
+          class="btn-secondary"
+          icon="fa-pencil-square-o"
+          invisible="state != 'draft' or not measured_line_count"
+        />
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="review_pending_count" invisible="1" />
+                <div
+          class="alert alert-warning mb-2"
+          role="alert"
+          invisible="state != 'draft' or not review_pending_count"
+        >
+                    <strong>
+                        <field name="review_pending_count" class="oe_inline" /> facturas de proveedor de esta obra
+                        esperan tu visto bueno.
+                    </strong>
+                    Revísalas antes de aprobar la certificación.
+                    <button name="action_open_review_pending" type="object" string="Revisarlas" class="btn-link" />
+                </div>
+                <div
+          class="alert alert-info mb-2"
+          role="status"
+          invisible="state != 'draft' or not measured_line_count"
+        >
+                    <field name="measured_line_count" class="oe_inline" /> partidas tienen medido a los proveedores
+                    más de lo certificado. Pulsa «Rellenar con las mediciones» para proponerlo.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/tree/field[@name='qty_period']" position="after">
+                <field name="qty_supplier_measured" optional="show" string="Med. proveedor" />
+            </xpath>
+        </field>
+    </record>
+</odoo>
