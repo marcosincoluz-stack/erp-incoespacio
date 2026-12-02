@@ -53,6 +53,12 @@ class ConstructionPurchaseMeasure(models.Model):
         readonly=True,
     )
     note = fields.Char(string="Nota")
+    over_contract = fields.Boolean(
+        string="Más de lo contratado",
+        readonly=True,
+        help="Se midió más de lo contratado en la compra: dato para el jefe de "
+        "obra y compras (ampliar la compra o revisar la medición).",
+    )
 
     @api.depends("qty_origin", "qty_previous")
     def _compute_qty_period(self):

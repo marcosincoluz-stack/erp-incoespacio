@@ -16,4 +16,8 @@ En *Ajustes → Usuarios*, apartado Proyecto: **«Obra: mediciones de proveedore
 
 ## Aviso
 
-IncoBot avisa al jefe de obra de las compras de sus obras sin medir desde el último día 25 (solo las sin terminar y confirmadas desde que se instala).
+IncoBot avisa al jefe de obra de las compras de sus obras con trabajo ya empezado y sin volver a medir desde el último día 25. Lo terminado y lo que aún no ha empezado no avisan (solo compras confirmadas desde que se instala).
+
+Cada medición guarda si se midió más de lo contratado («Más de lo contratado»), para que compras amplíe la compra o se revise.
+
+Para medir desde el móvil, ver `incoespacio_construction_purchase_measure_mobile`.

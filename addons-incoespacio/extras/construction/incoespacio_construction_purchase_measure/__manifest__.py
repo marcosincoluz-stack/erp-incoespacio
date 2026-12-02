@@ -2,7 +2,7 @@
     "name": "Incoespacio: Medición de proveedores en obra",
     "summary": "El jefe de obra apunta lo medido a origen de cada compra; "
     "es lo que el proveedor puede facturar",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "category": "Inventory/Purchase",
     "author": "Incoespacio",
     "license": "LGPL-3",

@@ -18,8 +18,8 @@ class AssistantAlertType(models.Model):
     _inherit = "assistant.alert.type"
 
     def _collect_purchase_unmeasured(self):
-        """Compras de obra sin medir desde el último 25, al jefe de la obra.
-        Solo a partir del día 25 y hasta que se mide; lo terminado no avisa."""
+        """Compras de obra ya empezadas y sin volver a medir desde el último
+        25, al jefe de la obra. Lo terminado y lo no empezado no avisan."""
         self.ensure_one()
         today = self.env["assistant.alert"]._madrid_today()
         start = _period_start(today)
@@ -27,8 +27,8 @@ class AssistantAlertType(models.Model):
             ("order_id.state", "in", ("purchase", "done")),
             ("order_id.project_id", "!=", False),
             ("display_type", "=", False),
-            "|",
-            ("measure_last_date", "=", False),
+            # Lo empezado y no vuelto a medir: lo que aún no ha empezado no avisa.
+            ("measure_last_date", "!=", False),
             ("measure_last_date", "<", start),
         ]
         if self.since_date:

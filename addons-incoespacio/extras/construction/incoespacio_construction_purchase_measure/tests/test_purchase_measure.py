@@ -1,6 +1,10 @@
+from unittest.mock import patch
+
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase, new_test_user
 
+PERIOD = "odoo.addons.incoespacio_construction_purchase_measure.models.alert_type._period_start"
 MEASURER = (
     "base.group_user,incoespacio_construction_purchase_measure.group_purchase_measurer"
 )
@@ -96,12 +100,17 @@ class TestPurchaseMeasure(TransactionCase):
         )
         self.assertEqual(self.line.qty_received, 200)
 
-    def test_alert_until_measured(self):
+    def test_alert_for_started_work_not_measured_again(self):
         atype = self.env.ref(
             "incoespacio_construction_purchase_measure.alert_type_purchase_unmeasured"
         )
         atype.since_date = False
-        rows = {row[0]: row for row in atype._collect()}
-        self.assertEqual(rows[self.purchase][1], self.jefe)
+        # Sin empezar: no avisa todavía.
+        self.assertNotIn(self.purchase, [row[0] for row in atype._collect()])
         self.line.with_user(self.jefe).measure_qty_origin = 100
         self.assertNotIn(self.purchase, [row[0] for row in atype._collect()])
+        # Pasa el día 25 sin volver a medir lo empezado: avisa al jefe.
+        future = fields.Date.add(fields.Date.today(), days=1)
+        with patch(PERIOD, return_value=future):
+            rows = {row[0]: row for row in atype._collect()}
+            self.assertEqual(rows[self.purchase][1], self.jefe)
