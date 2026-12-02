@@ -25,7 +25,9 @@ class TestPurchaseMatch(TransactionCase):
     def _measure(self, purchase, qty):
         purchase.order_line.with_user(self.jefe).measure_qty_origin = qty
 
-    def _ocr(self, qty, price=12.0, numero="F-1", text="Pintura paredes"):
+    def _ocr(
+        self, qty, price=12.0, numero="F-1", text="Pintura paredes", subtotal=None
+    ):
         move = self.env["account.move"].create(
             {"move_type": "in_invoice", "partner_id": self.painter.id}
         )
@@ -40,7 +42,7 @@ class TestPurchaseMatch(TransactionCase):
                         "cantidad": qty,
                         "precio_unitario": price,
                         "porcentaje_iva": 0,
-                        "subtotal": qty * price,
+                        "subtotal": qty * price if subtotal is None else subtotal,
                     }
                 ],
                 "pago": {},
@@ -123,3 +125,73 @@ class TestPurchaseMatch(TransactionCase):
         self._measure(self.purchase2, 300)
         bill = self._ocr(300, text="Pintura paredes obra Calle Sol")
         self.assertEqual(bill.bill_purchase_id, self.purchase2)
+
+    # -- Facturas como las de verdad ------------------------------------------
+
+    def _valuation(self, purchase, send=False):
+        valuation = self.env["construction.purchase.valuation"].search(
+            [("purchase_id", "=", purchase.id), ("state", "=", "draft")]
+        )
+        if send:
+            self.painter.email = "pintor@example.com"
+            valuation.action_send()
+        return valuation
+
+    def test_discount_line_fits(self):
+        self._measure(self.purchase1, 300)
+        bill = self._ocr(300, price=15.0, subtotal=3600.0)  # 20 % de descuento
+        self.assertEqual(bill.bill_purchase_id, self.purchase1)
+        self.assertEqual(bill.bill_review_state, "approved")
+
+    def test_rounding_within_tolerance_but_not_a_real_difference(self):
+        self._measure(self.purchase1, 300)
+        rounded = self._ocr(300, price=12.04)
+        self.assertEqual(rounded.bill_review_state, "approved")
+        self._measure(self.purchase2, 300)
+        dearer = self._ocr(300, price=12.5, numero="F-CARA")
+        self.assertEqual(dearer.bill_purchase_state, "unmatched")
+        self.assertEqual(dearer.bill_review_state, "pending")
+
+    def test_single_line_invoice_with_reference(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        bill = self._ocr(
+            1, price=3600.0, numero=valuation.name, text="Certificación nº 1"
+        )
+        self.assertEqual(bill.bill_match_mode, "valuation")
+        self.assertEqual(bill.bill_valuation_id, valuation)
+        self.assertFalse(bill.invoice_line_ids.purchase_line_id)
+        self.assertFalse(bill.bill_check_reasons)
+        self.assertEqual(bill.bill_review_state, "approved")
+        self.assertEqual(bill.bill_review_uid, self.jefe)
+        bill.action_post()
+        self.assertEqual(valuation.state, "invoiced")
+
+    def test_single_line_invoice_without_reference(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1, send=True)
+        bill = self._ocr(1, price=3600.0, text="Trabajos de pintura noviembre")
+        self.assertEqual(bill.bill_valuation_id, valuation)
+        self.assertEqual(bill.bill_review_state, "approved")
+
+    def test_same_valuation_twice_is_blocked(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        first = self._ocr(1, price=3600.0, numero=valuation.name, text="Cert. 1")
+        first.action_post()
+        again = self._ocr(
+            1, price=3600.0, numero=valuation.name + " bis", text="Cert. 1"
+        )
+        self.assertIn("ya se facturó", again.bill_check_reasons)
+        self.assertEqual(again.bill_review_state, "pending")
+
+    def test_after_a_valuation_bill_only_the_new_part_fits(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        self._ocr(1, price=3600.0, numero=valuation.name, text="Cert. 1").action_post()
+        self._measure(self.purchase1, 450)
+        whole = self._ocr(300, numero="F-OTRA")
+        self.assertEqual(whole.bill_purchase_state, "unmatched")
+        new_part = self._ocr(150, numero="F-NUEVA")
+        self.assertEqual(new_part.bill_purchase_id, self.purchase1)
+        self.assertEqual(new_part.bill_review_state, "approved")

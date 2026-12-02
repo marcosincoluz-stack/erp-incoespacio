@@ -2,9 +2,10 @@
 
 Por orden: la referencia de la relación valorada (RV/2026/0001) o de la compra
 escrita en la factura; si no, la compra del proveedor con algo medido aún sin
-facturar que cuadra con las líneas (mismo precio, cantidad dentro de lo
-pendiente, concepto parecido). Un proveedor manda una factura por obra y se
-mide antes de que facture, así que casi siempre cuadra una sola.
+facturar que cuadra con las líneas (precio neto dentro de la tolerancia,
+cantidad dentro de lo pendiente, concepto parecido); y si las líneas no casan
+(factura de una sola línea), la única relación valorada enviada y sin facturar
+cuyo importe coincide con el de la factura.
 """
 
 import json
@@ -20,14 +21,31 @@ from odoo.addons.incoespacio_invoice_ocr_product.models.account_move import (
 
 _RV = re.compile(r"RV[\s/\-_.]*(\d{4})[\s/\-_.]*(\d{1,6})", re.IGNORECASE)
 _MIN_SCORE = 0.5
+# Tolerancia de precio e importe: el mayor de estos dos.
+_TOLERANCE_PARAM = "incoespacio.bill_match_price_tolerance"
+_TOLERANCE_PCT = 0.5
+_TOLERANCE_MIN = 0.02
 
 
-def _same_price(a, b):
-    return float_compare(a, b, precision_digits=2) == 0
+def _net_price(line):
+    """Precio unitario después del descuento (lo que de verdad se cobra)."""
+    if line.quantity:
+        return line.price_subtotal / line.quantity
+    return line.price_unit
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
+
+    def _bill_close_enough(self, value, target):
+        """¿value vale lo mismo que target, salvo redondeos del proveedor?"""
+        pct = float(
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param(_TOLERANCE_PARAM, _TOLERANCE_PCT)
+        )
+        tolerance = max(_TOLERANCE_MIN, abs(target) * pct / 100.0)
+        return abs(value - target) <= tolerance + 1e-9
 
     def _bill_match_text(self, data=None):
         bits = [json.dumps(data or {}, ensure_ascii=False), self.ref or ""]
@@ -46,6 +64,22 @@ class AccountMove(models.Model):
             ]
         )
 
+    def _bill_pending(self, pline, own=0.0):
+        """Lo medido de una línea de compra que aún no se ha facturado. Cuenta
+        también lo facturado por relación valorada, sin líneas enlazadas."""
+        valued = max(
+            self.env["construction.purchase.valuation.line"]
+            .search(
+                [
+                    ("purchase_line_id", "=", pline.id),
+                    ("valuation_id.state", "=", "invoiced"),
+                ]
+            )
+            .mapped("qty_origin"),
+            default=0.0,
+        )
+        return pline.qty_received - max(pline.qty_invoiced - own, valued)
+
     def _bill_fit(self, purchase, strict=True):
         """Casa cada línea de la factura con una de la compra. Devuelve
         {línea factura: línea compra}. strict: solo si cuadran todas y sin
@@ -58,14 +92,14 @@ class AccountMove(models.Model):
         for pline in purchase.order_line.filtered(lambda l: not l.display_type):
             # Lo de esta misma factura no cuenta como ya facturado.
             own = sum(line.quantity for line in mine if line.purchase_line_id == pline)
-            pending[pline] = pline.qty_received - pline.qty_invoiced + own
+            pending[pline] = self._bill_pending(pline, own)
         fit = {}
         for line in mine:
             words = _words(line.name)
             options = [
                 pline
                 for pline, left in pending.items()
-                if _same_price(line.price_unit, pline.price_unit)
+                if self._bill_close_enough(_net_price(line), pline.price_unit)
                 and (
                     not strict
                     or float_compare(line.quantity, left, precision_digits=4) <= 0
@@ -84,6 +118,12 @@ class AccountMove(models.Model):
             fit[line] = options[0]
             pending[options[0]] -= line.quantity
         return fit
+
+    def _bill_valuation_fits(self, valuation):
+        """La factura cobra justo lo de la relación valorada."""
+        return valuation and self._bill_close_enough(
+            self.amount_untaxed, valuation.amount_total
+        )
 
     def _bill_find_purchase(self, data=None):
         """(compra, relación valorada, candidatas, estado)."""
@@ -114,4 +154,10 @@ class AccountMove(models.Model):
             return fitting, Valuation, purchases.browse(), "matched"
         if fitting:
             return purchases.browse(), Valuation, fitting, "ambiguous"
+        # Una sola línea («Certificación nº 3»): por el importe de la relación.
+        open_ones = Valuation.search(
+            [("purchase_id", "in", purchases.ids), ("state", "=", "sent")]
+        ).filtered(self._bill_valuation_fits)
+        if len(open_ones) == 1:
+            return open_ones.purchase_id, open_ones, purchases.browse(), "matched"
         return purchases.browse(), Valuation, purchases.browse(), "unmatched"

@@ -12,4 +12,38 @@
       name="comment"
     >Mide a los proveedores de sus obras, les envía la relación valorada y da el visto bueno a sus facturas. Solo ve lo de las obras de las que es responsable.</field>
     </record>
+
+    <!-- Facturación ve la compra y la relación valorada de cada factura, y
+         elige la compra cuando cuadra con varias. Las reglas de grupo se
+         suman: con estas, si además mide, lo sigue viendo todo. -->
+    <record id="rule_validator_all_purchases" model="ir.rule">
+        <field name="name">Facturación: todas las compras</field>
+        <field name="model_id" ref="purchase.model_purchase_order" />
+        <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_validator_all_purchase_lines" model="ir.rule">
+        <field name="name">Facturación: todas las líneas de compra</field>
+        <field name="model_id" ref="purchase.model_purchase_order_line" />
+        <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_validator_all_valuations" model="ir.rule">
+        <field name="name">Facturación: todas las relaciones valoradas</field>
+        <field
+      name="model_id"
+      ref="incoespacio_construction_purchase_valuation.model_construction_purchase_valuation"
+    />
+        <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_validator_all_valuation_lines" model="ir.rule">
+        <field name="name">Facturación: todas las líneas de relaciones valoradas</field>
+        <field
+      name="model_id"
+      ref="incoespacio_construction_purchase_valuation.model_construction_purchase_valuation_line"
+    />
+        <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
 </odoo>

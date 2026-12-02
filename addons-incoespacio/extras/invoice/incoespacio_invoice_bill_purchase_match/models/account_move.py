@@ -1,6 +1,8 @@
 from odoo import _, fields, models
 from odoo.tools import float_compare, format_date
 
+from .purchase_match import _net_price
+
 _STATES = [
     ("matched", "Enlazada a su compra"),
     ("ambiguous", "Cuadra con varias compras"),
@@ -29,6 +31,15 @@ class AccountMove(models.Model):
     )
     bill_purchase_candidate_ids = fields.Many2many(
         "purchase.order", string="Compras posibles", copy=False, readonly=True
+    )
+    bill_match_mode = fields.Selection(
+        [
+            ("lines", "Por líneas"),
+            ("valuation", "Por el importe de la relación valorada"),
+        ],
+        string="Cómo cuadra",
+        copy=False,
+        readonly=True,
     )
 
     # -- Cuándo se busca -----------------------------------------------------
@@ -71,14 +82,33 @@ class AccountMove(models.Model):
         self._bill_check_run()
 
     def _bill_purchase_link(self, purchase):
-        """La obra y la partida salen de la compra, no se adivinan."""
+        """La obra y la partida salen de la compra, no se adivinan.
+
+        Si las líneas casan una a una, se enlazan. Si no (factura de una sola
+        línea) pero el importe es el de la relación valorada, cuadra por la
+        relación sin tocar las líneas: enlazarlas falsearía lo facturado
+        (1 ud frente a 150 m²)."""
         self.ensure_one()
-        fit = self._bill_fit(purchase, strict=False)
+        fit = self._bill_fit(purchase)
+        mode = "lines"
+        if not fit:
+            if self._bill_valuation_fits(self.bill_valuation_id):
+                mode = "valuation"
+            else:
+                fit = self._bill_fit(purchase, strict=False)
         quiet = self.with_context(bill_check_skip=True)
-        vals = {"project_id": purchase.project_id.id, "bill_purchase_state": "matched"}
+        vals = {
+            "project_id": purchase.project_id.id,
+            "bill_purchase_state": "matched",
+            "bill_match_mode": mode,
+        }
         if "ocr_obra_state" in self._fields:
             vals["ocr_obra_state"] = "confirmed"
         quiet.write(vals)
+        if mode == "valuation":
+            self.invoice_line_ids.filtered("purchase_line_id").with_context(
+                bill_check_skip=True
+            ).write({"purchase_line_id": False})
         for line, pline in fit.items():
             line.with_context(bill_check_skip=True).write(
                 {
@@ -112,6 +142,9 @@ class AccountMove(models.Model):
             )
         if not self.bill_purchase_id:
             return reasons
+        reasons += self._bill_valuation_reasons()
+        if self.bill_match_mode == "valuation":
+            return reasons
         for line in self.invoice_line_ids.filtered(
             lambda l: l.display_type == "product"
         ):
@@ -122,10 +155,11 @@ class AccountMove(models.Model):
                     _("«%s» no está en la compra: fuera de contrato.") % label
                 )
                 continue
-            if float_compare(line.price_unit, pline.price_unit, precision_digits=2):
+            net = _net_price(line)
+            if not self._bill_close_enough(net, pline.price_unit):
                 reasons.append(
-                    _("«%s»: precio %s, pactado %s.")
-                    % (label, line.price_unit, pline.price_unit)
+                    _("«%s»: precio %.2f, pactado %.2f.")
+                    % (label, net, pline.price_unit)
                 )
             if (
                 float_compare(
@@ -137,13 +171,31 @@ class AccountMove(models.Model):
                     _("«%s»: facturado a origen %s, medido %s.")
                     % (label, pline.qty_invoiced, pline.qty_received)
                 )
+        return reasons
+
+    def _bill_valuation_reasons(self):
         valuation = self.bill_valuation_id
-        if valuation and float_compare(
-            self.amount_untaxed, valuation.amount_total, precision_digits=2
-        ):
+        if not valuation:
+            return []
+        reasons = []
+        if not self._bill_valuation_fits(valuation):
             reasons.append(
                 _("Factura %.2f sin IVA y la relación valorada %s es de %.2f.")
                 % (self.amount_untaxed, valuation.name, valuation.amount_total)
+            )
+        # El copia y pega con referencia: la relación ya la cobró otra factura.
+        other = self.search(
+            [
+                ("bill_valuation_id", "=", valuation.id),
+                ("state", "=", "posted"),
+                ("id", "!=", self._origin.id or 0),
+            ],
+            limit=1,
+        )
+        if other:
+            reasons.append(
+                _("La relación valorada %s ya se facturó en %s.")
+                % (valuation.name, other.ref or other.name)
             )
         return reasons
 
@@ -165,9 +217,17 @@ class AccountMove(models.Model):
                 and not m.bill_check_reasons
             )
         ):
-            measures = move.invoice_line_ids.purchase_line_id.measure_ids
+            plines = (
+                move.invoice_line_ids.purchase_line_id
+                or move.bill_valuation_id.line_ids.purchase_line_id
+            )
+            measures = plines.measure_ids
             last = measures.sorted(lambda m: (m.date, m.id))[-1:]
             note = _("Cuadra con lo medido el %s") % format_date(self.env, last.date)
+            if move.bill_match_mode == "valuation":
+                note = _("Cuadra con el importe medido el %s") % format_date(
+                    self.env, last.date
+                )
             if move.bill_valuation_id:
                 note += _(" (relación valorada %s)") % move.bill_valuation_id.name
             move._bill_review_set("approved", note, user=last.user_id)
@@ -177,9 +237,8 @@ class AccountMove(models.Model):
     def action_post(self):
         res = super().action_post()
         for move in self.filtered("bill_valuation_id"):
-            valuation = move.bill_valuation_id.sudo()
-            if not float_compare(
-                move.amount_untaxed, valuation.amount_total, precision_digits=2
-            ):
-                valuation.state = "invoiced"
+            if move._bill_valuation_fits(move.bill_valuation_id):
+                # sudo justificado: facturación no edita relaciones valoradas;
+                # solo se marca la que esta factura acaba de cobrar.
+                move.bill_valuation_id.sudo().state = "invoiced"
         return res
