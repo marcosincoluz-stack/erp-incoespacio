@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- «Medir hoy»: una tarjeta por obra; al tocarla se mide. -->
+    <record id="view_project_measure_kanban" model="ir.ui.view">
+        <field name="name">project.project.measure.kanban</field>
+        <field name="model">project.project</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban action="action_open_measure_wizard" type="object" create="0" class="o_kanban_mobile">
+                <field name="name" />
+                <field name="measure_supplier_count" />
+                <field name="measure_pending_count" />
+                <field name="measure_done_period" />
+                <templates>
+                    <t t-name="kanban-box">
+                        <div
+              t-attf-class="oe_kanban_global_click border-start border-4 {{ record.measure_done_period.raw_value ? 'border-success' : 'border-warning' }}"
+            >
+                            <div class="fs-4 fw-bold"><field name="name" /></div>
+                            <div class="text-muted mt-1">
+                                Proveedores: <field name="measure_supplier_count" />
+                                <span t-if="record.measure_pending_count.raw_value">
+                                    · <strong class="text-warning">sin medir este mes: <field
+                      name="measure_pending_count"
+                    /></strong>
+                                </span>
+                                <span t-else="" class="text-success fw-bold">· todo medido este mes</span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_project_measure_search" model="ir.ui.view">
+        <field name="name">project.project.measure.search</field>
+        <field name="model">project.project</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Obra" />
+                <filter name="pending" string="Por medir este mes" domain="[('measure_done_period', '=', False)]" />
+                <filter name="done" string="Medidas este mes" domain="[('measure_done_period', '=', True)]" />
+            </search>
+        </field>
+    </record>
+
+    <record id="action_project_measure" model="ir.actions.act_window">
+        <field name="name">Medir hoy</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_project_measure_kanban" />
+        <field name="search_view_id" ref="view_project_measure_search" />
+        <field name="domain">[('user_id', '=', uid), ('measure_open', '=', True)]</field>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nada por medir este mes.</p>
+            <p
+      >Aquí salen tus obras con partidas contratadas sin terminar. Quita el filtro para ver también las ya medidas.</p>
+        </field>
+    </record>
+
+    <menuitem
+    id="menu_project_measure"
+    name="Medir hoy"
+    parent="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root"
+    action="action_project_measure"
+    sequence="0"
+  />
+    <!-- Lo primero que se abre en el móvil. -->
+    <record id="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root" model="ir.ui.menu">
+        <field name="action" ref="action_project_measure" />
+    </record>
+</odoo>
