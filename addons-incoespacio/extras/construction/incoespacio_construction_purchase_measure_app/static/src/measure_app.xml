@@ -13,7 +13,9 @@
           >
                         <i class="fa fa-paper-plane me-1" />
                         <t t-if="state.saving">Enviando…</t>
-                        <t t-else="">Guardar y enviar<t t-if="changeCount"> (<t t-esc="changeCount" />)</t></t>
+                        <t t-else=""><span class="d-none d-sm-inline">Guardar y enviar</span><span
+                class="d-sm-none"
+              >Enviar</span><t t-if="changeCount"> (<t t-esc="changeCount" />)</t></t>
                     </button>
                 </t>
 
