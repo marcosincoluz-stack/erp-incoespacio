@@ -114,6 +114,11 @@ class TestPurchaseBudget(TransactionCase):
         shop_po = self.env["purchase.order"].search(action["domain"])
         self.assertEqual(shop_po.partner_id, self.shop)
         self.assertEqual(len(purchase.order_line), 2)
+        # Desde la obra se llega a sus compras, con sus partidas a la vista.
+        self.assertEqual(self.order.supply_purchase_count, 2)
+        found = self.order.action_open_supply_purchases()["domain"][0][2]
+        self.assertEqual(set(found), set((purchase | shop_po).ids))
+        self.assertEqual(purchase.supply_partidas, "Pintura paredes; Pintura techos")
 
     def test_alert_lists_obras_with_partidas_without_supplier(self):
         atype = self.env.ref(

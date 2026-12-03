@@ -117,6 +117,45 @@ class SaleOrder(models.Model):
         string="Partidas sin proveedor", compute="_compute_supply_counts"
     )
     supply_pending_count = fields.Integer(compute="_compute_supply_counts")
+    supply_purchase_count = fields.Integer(
+        string="Compras", compute="_compute_supply_purchase_count"
+    )
+
+    def _supply_purchases(self):
+        self.ensure_one()
+        if not self.project_id:
+            return self.env["purchase.order"]
+        return self.env["purchase.order"].search(
+            [("project_id", "=", self.project_id.id)]
+        )
+
+    def _compute_supply_purchase_count(self):
+        # Sin acceso a Compras, el botón no sale (no da error).
+        allowed = self.env["purchase.order"].check_access_rights(
+            "read", raise_exception=False
+        )
+        for order in self:
+            order.supply_purchase_count = (
+                len(order._supply_purchases()) if allowed else 0
+            )
+
+    def _supply_purchases_action(self, purchases):
+        tree = self.env.ref(
+            "incoespacio_construction_purchase_budget.purchase_order_tree_obra"
+        )
+        return {
+            "name": _("Compras de %s") % (self.project_id.display_name or self.name),
+            "type": "ir.actions.act_window",
+            "res_model": "purchase.order",
+            "view_mode": "tree,form",
+            "views": [(tree.id, "tree"), (False, "form")],
+            "domain": [("id", "in", purchases.ids)],
+            "context": {"create": False},
+        }
+
+    def action_open_supply_purchases(self):
+        self.ensure_one()
+        return self._supply_purchases_action(self._supply_purchases())
 
     @api.depends("order_line.supply_missing", "order_line.supply_ids.purchase_line_id")
     def _compute_supply_counts(self):
@@ -169,10 +208,4 @@ class SaleOrder(models.Model):
         self.message_post(
             body=_("Compras creadas o ampliadas: %s") % ", ".join(orders.mapped("name"))
         )
-        return {
-            "name": _("Compras de la obra"),
-            "type": "ir.actions.act_window",
-            "res_model": "purchase.order",
-            "view_mode": "tree,form",
-            "domain": [("id", "in", orders.ids)],
-        }
+        return self._supply_purchases_action(orders)

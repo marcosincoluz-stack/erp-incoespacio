@@ -16,6 +16,7 @@
         "data/product_data.xml",
         "data/alert_type_data.xml",
         "views/construction_supply_views.xml",
+        "views/purchase_order_views.xml",
         "views/sale_order_views.xml",
     ],
     "installable": True,

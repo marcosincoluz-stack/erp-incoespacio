@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Las compras de una obra: de qué proveedor y de qué partidas. -->
+    <record id="purchase_order_tree_obra" model="ir.ui.view">
+        <field name="name">purchase.order.tree.obra</field>
+        <field name="model">purchase.order</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state == 'cancel'">
+                <field name="name" string="Compra" />
+                <field name="partner_id" string="Proveedor" />
+                <field name="supply_partidas" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="amount_untaxed" string="Contratado" sum="Total" widget="monetary" />
+                <field
+          name="state"
+          widget="badge"
+          decoration-info="state in ('draft', 'sent')"
+          decoration-success="state in ('purchase', 'done')"
+        />
+            </tree>
+        </field>
+    </record>
+</odoo>

@@ -16,6 +16,17 @@
           invisible="state != 'sale' or not supply_pending_count"
         />
             </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+          name="action_open_supply_purchases"
+          type="object"
+          class="oe_stat_button"
+          icon="fa-shopping-cart"
+          invisible="not supply_purchase_count"
+        >
+                    <field name="supply_purchase_count" widget="statinfo" string="Compras" />
+                </button>
+            </xpath>
             <xpath expr="//header" position="after">
                 <field name="supply_missing_count" invisible="1" />
                 <div
