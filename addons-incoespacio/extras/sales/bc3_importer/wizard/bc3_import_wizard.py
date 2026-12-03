@@ -596,8 +596,11 @@ class BC3ImportWizard(models.TransientModel):
             .strip()
             .split("|")
         )
+        # sudo: las reglas del formato apuntan a ir.model.fields, que solo lee
+        # un administrador; son configuración, no datos del usuario.
         register_rules = (
             self.env["bc3.version.register"]
+            .sudo()
             .search(
                 [
                     ("name", "ilike", register_type),

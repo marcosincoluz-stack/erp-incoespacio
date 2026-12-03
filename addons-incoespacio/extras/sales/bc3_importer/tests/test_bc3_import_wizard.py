@@ -39,6 +39,21 @@ class TestBC3ImportWizard(TransactionCase):
         self.assertTrue(hormigon)
         self.assertAlmostEqual(hormigon[0].price_unit, 38.34)
 
+    def test_user_without_admin_rights_imports(self):
+        groups = ["sales_team.group_sale_salesman_all_leads", "bc3_importer.group_bc3_user"]
+        user = self.env["res.users"].create(
+            {
+                "name": "Importa BC3",
+                "login": "importa_bc3",
+                "email": "importa@example.com",
+                "groups_id": [(6, 0, [self.env.ref(g).id for g in groups])],
+            }
+        )
+        self.assertFalse(user.has_group("base.group_system"))
+        wizard = self.wizard.copy({"bc3_file": self.wizard.bc3_file}).with_user(user)
+        wizard.do_action()
+        self.assertTrue(wizard.sale_id.order_line.filtered("bc3_code"))
+
     def test_presto_nul_drawings_are_skipped(self):
         raw = (
             b"~V|SOFT S.A.|FIEBDC-3/2002|Presto 8.8||ANSI|\n"
