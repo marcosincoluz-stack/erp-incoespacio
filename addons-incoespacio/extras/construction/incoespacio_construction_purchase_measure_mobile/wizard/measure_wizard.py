@@ -50,9 +50,12 @@ class MeasureWizard(models.TransientModel):
         )
 
     def action_save(self):
+        return self._notify(*self._save_and_report())
+
+    def _save_and_report(self):
+        """Guarda, envía y devuelve (mensaje, tipo) para quien lo muestre."""
         self.ensure_one()
-        purchases = self._save_measures()
-        return self._after_save(purchases)
+        return self._after_save(self._save_measures())
 
     def _save_measures(self):
         changed = self.line_ids.filtered(
@@ -124,7 +127,7 @@ class MeasureWizard(models.TransientModel):
             message += " " + _("No se ha enviado a %s: falta su correo.") % ", ".join(
                 no_mail.mapped("partner_id.name")
             )
-        return self._notify(message, "warning" if no_mail else "success")
+        return message, "warning" if no_mail else "success"
 
     def _notify(self, message, kind="success"):
         return {

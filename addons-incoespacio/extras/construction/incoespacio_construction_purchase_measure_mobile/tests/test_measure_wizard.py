@@ -52,13 +52,8 @@ class TestMeasureWizard(TransactionCase):
         cls.project = cls.order.project_id
 
     def _wizard(self, user=None):
-        project = self.project.with_user(user or self.jefe)
-        action = project.action_open_measure_wizard()
-        return (
-            self.env[action["res_model"]]
-            .with_user(user or self.jefe)
-            .browse(action["res_id"])
-        )
+        Wizard = self.env["construction.purchase.measure.wizard"]
+        return Wizard.with_user(user or self.jefe)._for_project(self.project)
 
     def _line(self, wizard, purchase):
         return wizard.line_ids.filtered(

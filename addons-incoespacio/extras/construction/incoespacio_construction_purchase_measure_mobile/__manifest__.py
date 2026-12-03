@@ -1,7 +1,7 @@
 {
     "name": "Incoespacio: Medir la obra desde el móvil",
-    "summary": "«Medir hoy»: el jefe de obra toca la obra, mide a todos sus "
-    "proveedores y envía a cada uno su relación valorada",
+    "summary": "Medir una obra entera de una vez y enviar a cada proveedor "
+    "su relación valorada (la pantalla está en _measure_app)",
     "version": "17.0.1.0.0",
     "category": "Inventory/Purchase",
     "author": "Incoespacio",
@@ -9,8 +9,6 @@
     "depends": ["incoespacio_construction_purchase_valuation"],
     "data": [
         "security/ir.model.access.csv",
-        "wizard/measure_wizard_views.xml",
-        "views/project_measure_views.xml",
     ],
     "installable": True,
     "application": False,

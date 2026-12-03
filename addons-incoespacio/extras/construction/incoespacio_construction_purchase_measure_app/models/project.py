@@ -1,0 +1,97 @@
+from odoo import _, api, models
+from odoo.exceptions import AccessError
+
+from odoo.addons.incoespacio_construction_purchase_measure.models.alert_type import (
+    _period_start,
+)
+
+
+class Project(models.Model):
+    _inherit = "project.project"
+
+    @api.model
+    def measure_app_projects(self):
+        """Las obras del jefe con algo contratado sin terminar: primero lo
+        que falta por medir, luego lo sin empezar y al final lo ya medido."""
+        projects = self.search(
+            [("user_id", "=", self.env.uid), ("measure_open", "=", True)]
+        )
+        lines = projects._measure_open_lines()
+        rows = []
+        for project in projects:
+            mine = lines.filtered(lambda l, p=project: l.order_id.project_id == p)
+            if project.measure_pending_count:
+                state = "pending"
+            elif not mine.filtered("measure_last_date"):
+                state = "new"
+            else:
+                state = "done"
+            rows.append(
+                {
+                    "id": project.id,
+                    "name": project.name,
+                    "suppliers": project.measure_supplier_count,
+                    "pending": project.measure_pending_count,
+                    "state": state,
+                }
+            )
+        order = {"pending": 0, "new": 1, "done": 2}
+        return sorted(rows, key=lambda r: (order[r["state"]], r["name"]))
+
+    def _measure_app_check(self):
+        """Solo el responsable de la obra (o compras) mide en ella."""
+        self.ensure_one()
+        if self.user_id != self.env.user and not self.env.user.has_group(
+            "purchase.group_purchase_user"
+        ):
+            raise AccessError(_("Solo el responsable de la obra puede medirla."))
+
+    @api.model
+    def measure_app_lines(self, project_id):
+        """Las partidas por medir, en un bloque por proveedor y en el orden
+        del presupuesto."""
+        project = self.browse(project_id)
+        project._measure_app_check()
+        start = _period_start(self.env["assistant.alert"]._madrid_today())
+        plines = project._measure_open_lines().sorted(
+            lambda l: (l.partner_id.name or "", l.sequence, l.id)
+        )
+        groups = {}
+        for pline in plines:
+            group = groups.setdefault(
+                pline.partner_id.id,
+                {"id": pline.partner_id.id, "name": pline.partner_id.name, "lines": []},
+            )
+            group["lines"].append(
+                {
+                    "id": pline.id,
+                    "chapter": pline.supply_chapter or "",
+                    "name": (pline.name or "").splitlines()[0],
+                    "uom": pline.product_uom.name,
+                    "contracted": pline.product_qty,
+                    "previous": pline.qty_received,
+                    "invoiced": pline.qty_invoiced,
+                    "price": pline.price_unit,
+                    "done": bool(
+                        pline.measure_last_date and pline.measure_last_date >= start
+                    ),
+                }
+            )
+        for group in groups.values():
+            group["done"] = all(line["done"] for line in group["lines"])
+        return {"name": project.name, "groups": list(groups.values())}
+
+    @api.model
+    def measure_app_save(self, project_id, values, note=False, photo=False, name=False):
+        """Guarda lo medido ({línea de compra: a origen}) por el mismo camino
+        que el asistente: mismas reglas, foto y envío de relaciones."""
+        project = self.browse(project_id)
+        project._measure_app_check()
+        wizard = self.env["construction.purchase.measure.wizard"]._for_project(project)
+        wizard.write({"note": note, "photo": photo, "photo_name": name})
+        for line in wizard.line_ids:
+            qty = values.get(str(line.purchase_line_id.id))
+            if qty is not None:
+                line.qty_origin = float(qty)
+        message, kind = wizard._save_and_report()
+        return {"message": message, "kind": kind}

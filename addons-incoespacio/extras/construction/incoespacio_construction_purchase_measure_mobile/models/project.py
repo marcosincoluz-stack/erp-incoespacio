@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import fields, models
 
 from odoo.addons.incoespacio_construction_purchase_measure.models.alert_type import (
     _period_start,
@@ -64,16 +64,3 @@ class Project(models.Model):
         done = projects.filtered("measure_done_period").ids
         wanted = (operator == "=") == bool(value)
         return [("id", "in" if wanted else "not in", done)]
-
-    def action_open_measure_wizard(self):
-        """«Medir hoy»: las partidas de todos los proveedores de la obra."""
-        self.ensure_one()
-        wizard = self.env["construction.purchase.measure.wizard"]._for_project(self)
-        return {
-            "name": _("Medir %s") % self.name,
-            "type": "ir.actions.act_window",
-            "res_model": wizard._name,
-            "res_id": wizard.id,
-            "view_mode": "form",
-            "target": "new",
-        }

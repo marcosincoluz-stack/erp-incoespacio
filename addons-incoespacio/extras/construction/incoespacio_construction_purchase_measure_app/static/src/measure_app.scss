@@ -1,0 +1,10 @@
+// Solo lo que los componentes de Odoo no dan: el ancho de la lista en el
+// ordenador y el del campo de cantidad.
+.o_measure_app {
+  .o_measure_sheet {
+    max-width: 720px;
+  }
+  .o_measure_qty {
+    max-width: 9rem;
+  }
+}
