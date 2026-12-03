@@ -112,7 +112,7 @@ class MeasureWizard(models.TransientModel):
             .sudo()
             .search([("purchase_id", "in", purchases.ids), ("state", "=", "draft")])
         )
-        no_mail = drafts.filtered(lambda v: not v.partner_id.email)
+        no_mail = drafts.filtered(lambda v: not v._mail_ok())
         to_send = (drafts - no_mail).with_env(self.env)
         to_send.action_send()
         sent = to_send.filtered(lambda v: v.state == "sent")
