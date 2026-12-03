@@ -5,6 +5,7 @@
 
 import { Component, markup, onMounted, onWillStart, useState } from "@odoo/owl";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { ConnectionLostError } from "@web/core/network/rpc_service";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
@@ -200,7 +201,25 @@ export class MeasureApp extends Component {
       Math.abs(diff)
     )})`;
   }
-  confirm() {
+  async confirm() {
+    if (this.connectionLost) {
+      // Se cortó al enviar: puede que la oficina ya lo tenga. Se pregunta antes.
+      try {
+        await this.loadLines();
+      } catch (error) {
+        if (error instanceof ConnectionLostError) {
+          return; // sigue sin cobertura: el aviso de arriba ya lo dice
+        }
+        throw error;
+      }
+      this.connectionLost = false;
+      this.state.error = "";
+      if (!this.changeCount) {
+        localStorage.removeItem(this.draftKey);
+        this.notification.add("Ya estaba enviado: llegó antes de cortarse.", { type: "success" });
+        return this.leave();
+      }
+    }
     const body = markup(
       this.changes
         .map((row) => {
@@ -248,17 +267,23 @@ export class MeasureApp extends Component {
         type: result.kind,
         sticky: result.kind !== "success",
       });
-      if (this.env.config.breadcrumbs.length > 1) {
-        this.env.config.historyBack();
-      } else {
-        // Se recargó dentro de la obra: no hay migas a las que volver.
-        await this.action.doAction(HOME, { clearBreadcrumbs: true });
-      }
+      await this.leave();
     } catch (error) {
       // Lo escrito sigue en pantalla y en el móvil: se puede volver a pulsar.
-      this.state.error = error.data?.message || error.message || String(error);
+      this.connectionLost = error instanceof ConnectionLostError;
+      this.state.error = this.connectionLost
+        ? "Se ha cortado la conexión. Lo escrito sigue guardado en este móvil: cuando tengas cobertura, vuelve a pulsar Enviar."
+        : error.data?.message || error.message || String(error);
     } finally {
       this.state.saving = false;
+    }
+  }
+  async leave() {
+    if (this.env.config.breadcrumbs.length > 1) {
+      this.env.config.historyBack();
+    } else {
+      // Se recargó dentro de la obra: no hay migas a las que volver.
+      await this.action.doAction(HOME, { clearBreadcrumbs: true });
     }
   }
 }
