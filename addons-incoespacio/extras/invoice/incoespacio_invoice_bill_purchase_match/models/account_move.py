@@ -93,6 +93,7 @@ class AccountMove(models.Model):
         relación sin tocar las líneas: enlazarlas falsearía lo facturado
         (1 ud frente a 150 m²)."""
         self.ensure_one()
+        self._bill_guess_valuation(purchase)
         fit = self._bill_fit(purchase)
         mode = "lines"
         if not fit:
@@ -120,6 +121,17 @@ class AccountMove(models.Model):
                     "construction_line_id": pline.construction_line_id.id,
                 }
             )
+
+    def _bill_guess_valuation(self, purchase):
+        """Sin referencia RV: la única relación enviada de la compra con ese importe."""
+        if self.bill_valuation_id.purchase_id != purchase:
+            sent = (
+                self.env["construction.purchase.valuation"]
+                .search([("purchase_id", "=", purchase.id), ("state", "=", "sent")])
+                .filtered(self._bill_valuation_fits)
+            )
+            quiet = self.with_context(bill_check_skip=True)
+            quiet.bill_valuation_id = len(sent) == 1 and sent
 
     # -- Comprobaciones y aprobación ------------------------------------------
 

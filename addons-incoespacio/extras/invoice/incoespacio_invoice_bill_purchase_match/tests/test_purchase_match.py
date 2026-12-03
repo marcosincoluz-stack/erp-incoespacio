@@ -66,8 +66,10 @@ class TestPurchaseMatch(TransactionCase):
         other = new_test_user(self.env, login="otro_jefe", groups=SITE_MANAGER)
         order3, _purchase3 = make_obra(self.env, other, self.painter)
         orders = self.order1 | order3
-        found = self.env["sale.order"].with_user(self.jefe).search(
-            [("id", "in", orders.ids)]
+        found = (
+            self.env["sale.order"]
+            .with_user(self.jefe)
+            .search([("id", "in", orders.ids)])
         )
         self.assertEqual(found, orders)
         action = order3.with_user(self.jefe).action_create_certification()
@@ -148,6 +150,17 @@ class TestPurchaseMatch(TransactionCase):
             self.painter.email = "pintor@example.com"
             valuation.action_send()
         return valuation
+
+    def test_lines_without_reference_mark_the_sent_valuation_invoiced(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1, send=True)
+        partial = self._ocr(200, numero="F-0")  # otro importe: no es esa relación
+        self.assertFalse(partial.bill_valuation_id)
+        partial.unlink()
+        bill = self._ocr(300)
+        self.assertEqual(bill.bill_valuation_id, valuation)  # cuadra por líneas
+        bill.action_post()
+        self.assertEqual(valuation.state, "invoiced")
 
     def test_discount_line_fits(self):
         self._measure(self.purchase1, 300)
