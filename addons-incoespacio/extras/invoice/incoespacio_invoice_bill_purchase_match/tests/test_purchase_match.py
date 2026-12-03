@@ -61,6 +61,17 @@ class TestPurchaseMatch(TransactionCase):
                 "incoespacio_construction_purchase_measure.group_purchase_measurer"
             )
         )
+        # Certifica desde Ventas y ve todas las obras, también las de otros.
+        self.assertTrue(self.jefe.has_group("sales_team.group_sale_salesman_all_leads"))
+        other = new_test_user(self.env, login="otro_jefe", groups=SITE_MANAGER)
+        order3, _purchase3 = make_obra(self.env, other, self.painter)
+        orders = self.order1 | order3
+        found = self.env["sale.order"].with_user(self.jefe).search(
+            [("id", "in", orders.ids)]
+        )
+        self.assertEqual(found, orders)
+        action = order3.with_user(self.jefe).action_create_certification()
+        self.assertTrue(action["res_id"])
 
     def test_bill_finds_the_measured_obra_and_is_approved(self):
         self._measure(self.purchase1, 300)
