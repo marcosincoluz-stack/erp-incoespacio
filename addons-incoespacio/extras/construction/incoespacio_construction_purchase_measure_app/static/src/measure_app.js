@@ -3,10 +3,11 @@
 // sus obras en tarjetas kanban; con obra (params.project_id, en las migas de
 // pan), un bloque por proveedor con la cantidad a origen en la misma fila.
 
-import { Component, onMounted, onWillStart, useState } from "@odoo/owl";
+import { Component, markup, onMounted, onWillStart, useState } from "@odoo/owl";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { escape } from "@web/core/utils/strings";
 import { Layout } from "@web/search/layout";
 
 const NUM = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
@@ -173,14 +174,30 @@ export class MeasureApp extends Component {
     this.state.photoName = file.name.replace(/\.\w+$/, "") + ".jpg";
   }
 
-  // --- Guardar y enviar: primero el resumen, en el diálogo de Odoo ---
+  // --- Guardar y enviar: primero lo medido, en el diálogo de Odoo ---
+  measuredText(line) {
+    const qty = this.qty(line);
+    const diff = qty - line.previous;
+    const sign = diff > 0 ? "+" : "−";
+    return `${line.name}: ${this.num(line.previous)} → ${this.num(qty)} ${line.uom} (${sign}${this.num(
+      Math.abs(diff)
+    )})`;
+  }
   confirm() {
-    const body = this.changes
-      .map((row) => {
-        const what = row.count === 1 ? "1 partida" : `${row.count} partidas`;
-        return `${row.group.name}: ${what}, ${this.eur(row.amount)}`;
-      })
-      .join("\n");
+    const body = markup(
+      this.changes
+        .map((row) => {
+          const lines = row.group.lines
+            .filter((line) => this.changed(line))
+            .map((line) => `• ${escape(this.measuredText(line))}`);
+          return [
+            `<strong>${escape(row.group.name)}</strong>`,
+            ...lines,
+            `<small class="text-muted">Relación: ${escape(this.eur(row.amount))}</small>`,
+          ].join("\n");
+        })
+        .join("\n\n")
+    );
     this.dialog.add(ConfirmationDialog, {
       title: "Enviar a los proveedores",
       body,
