@@ -1,4 +1,6 @@
-from odoo import _, api, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+from odoo.tools import email_normalize
 
 
 class ConstructionPurchaseMeasure(models.Model):
@@ -13,6 +15,29 @@ class ConstructionPurchaseMeasure(models.Model):
         for measure in measures:
             Valuation._draft_for(measure.purchase_id)._add_measure(measure.sudo())
         return measures
+
+
+class PurchaseOrder(models.Model):
+    _inherit = "purchase.order"
+
+    valuation_email = fields.Char(
+        string="Correo de las relaciones",
+        tracking=True,
+        help="Si el proveedor quiere las relaciones de esta obra en otro correo: "
+        "se le envían a este y, además, al de su ficha.",
+    )
+
+    @api.constrains("valuation_email")
+    def _check_valuation_email(self):
+        for order in self.filtered("valuation_email"):
+            if not email_normalize(order.valuation_email):
+                raise ValidationError(
+                    _("«%s» no es un correo válido.") % order.valuation_email
+                )
+
+    def _set_valuation_email(self, email):
+        """Lo pide el proveedor en obra; vacío, vuelve al de su ficha."""
+        self.write({"valuation_email": (email or "").strip() or False})
 
 
 class PurchaseOrderLine(models.Model):

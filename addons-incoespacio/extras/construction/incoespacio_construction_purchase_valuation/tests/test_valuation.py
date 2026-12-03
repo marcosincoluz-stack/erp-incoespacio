@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 
 from odoo.addons.incoespacio_construction_purchase_measure.tests.test_purchase_measure import (
@@ -66,3 +66,20 @@ class TestValuation(TransactionCase):
             self._drafts().with_user(other).sudo(False).action_send()
         self.line.with_user(self.jefe).action_send_valuations()
         self.assertFalse(self._drafts())
+
+    def test_site_email_and_copy_to_the_partner(self):
+        with self.assertRaises(ValidationError):
+            self.purchase._set_valuation_email("no es un correo")
+        self.purchase._set_valuation_email(" obra@example.com ")
+        Mail = self.env["mail.mail"]
+        for qty, partner_email in ((300, False), (450, "pintor@example.com")):
+            self.painter.email = partner_email
+            self._measure(qty)
+            valuation = self._drafts()
+            valuation.with_user(self.jefe).action_send()  # sin ficha: solo a obra
+            mail = Mail.search(
+                [("model", "=", valuation._name), ("res_id", "=", valuation.id)]
+            )
+            self.assertEqual(mail.email_to, "obra@example.com")
+            expected = self.painter if partner_email else self.painter.browse()
+            self.assertEqual(mail.recipient_ids, expected)

@@ -95,7 +95,7 @@ class PurchaseValuation(models.Model):
             "incoespacio_construction_purchase_valuation.mail_template_valuation"
         )
         todo = self.filtered(lambda v: v.state == "draft" and v.amount_total)
-        no_mail = todo.filtered(lambda v: not v.partner_id.email)
+        no_mail = todo.filtered(lambda v: not v._mail_ok())
         if no_mail:
             raise UserError(
                 _("Falta el correo de: %s. Ponlo en su ficha y vuelve a enviar.")
@@ -109,7 +109,9 @@ class PurchaseValuation(models.Model):
             # sudo justificado: el jefe de obra solo lee la relación; se envía
             # una vez comprobado que es su obra.
             valuation = valuation.sudo()
-            template.sudo().send_mail(valuation.id)
+            template.sudo().send_mail(
+                valuation.id, email_values=valuation._mail_values()
+            )
             valuation.state = "sent"
             valuation.purchase_id.message_post(
                 body=_("Relación valorada %s enviada al proveedor: %s.")
@@ -117,6 +119,22 @@ class PurchaseValuation(models.Model):
                 subtype_xmlid="mail.mt_note",
             )
         return True
+
+    def _mail_ok(self):
+        self.ensure_one()
+        return bool(self.partner_id.email or self.purchase_id.valuation_email)
+
+    def _mail_values(self):
+        """El correo de obra, si el proveedor dio uno; la ficha recibe copia
+        (y si no tiene correo, solo va al de obra)."""
+        site = self.purchase_id.valuation_email
+        if not site:
+            return None
+        return (
+            {"email_to": site}
+            if self.partner_id.email
+            else {"email_to": site, "recipient_ids": []}
+        )
 
     def _report_lines(self):
         """Lo medido este periodo, en el orden del presupuesto."""
