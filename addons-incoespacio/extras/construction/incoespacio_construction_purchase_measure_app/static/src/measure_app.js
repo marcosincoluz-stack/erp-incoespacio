@@ -3,12 +3,11 @@
 // sus obras en tarjetas kanban; con obra (params.project_id, en las migas de
 // pan), un bloque por proveedor con la cantidad a origen en la misma fila.
 
-import { Component, markup, onMounted, onWillStart, useState } from "@odoo/owl";
-import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { Component, onMounted, onWillStart, useState } from "@odoo/owl";
+import { Dialog } from "@web/core/dialog/dialog";
 import { ConnectionLostError } from "@web/core/network/rpc_service";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { escape } from "@web/core/utils/strings";
 import { Layout } from "@web/search/layout";
 
 const NUM = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
@@ -29,6 +28,21 @@ function parse(text) {
       .replace(",", ".")
   );
   return Number.isFinite(value) ? value : null;
+}
+
+// Antes de enviar: lo medido de cada proveedor y a qué correo va, que se
+// puede cambiar aquí mismo si el proveedor lo pide en obra.
+class SendDialog extends Component {
+  static template = "incoespacio_construction_purchase_measure_app.SendDialog";
+  static components = { Dialog };
+  static props = ["app", "close"];
+  setup() {
+    this.state = useState(this.props.app.state);
+  }
+  send() {
+    this.props.close();
+    return this.props.app.send();
+  }
 }
 
 export class MeasureApp extends Component {
@@ -61,6 +75,8 @@ export class MeasureApp extends Component {
       groups: [],
       values: {},
       open: {},
+      editing: {}, // proveedor → correo que se está escribiendo
+      emailError: "",
       note: "",
       photo: false,
       photoName: false,
@@ -165,6 +181,29 @@ export class MeasureApp extends Component {
     const amount = lines.reduce((sum, l) => sum + (this.qty(l) - l.previous) * l.price, 0);
     return { count: lines.length, amount };
   }
+  // --- A qué correo va: el de obra (si lo dio en obra) y el de su ficha ---
+  recipients(group) {
+    return [group.site_email, group.email].filter(Boolean).join(" + ");
+  }
+  editEmail(group) {
+    this.state.editing[group.id] = group.site_email;
+  }
+  cancelEmail(group) {
+    this.state.emailError = "";
+    delete this.state.editing[group.id];
+  }
+  async saveEmail(group) {
+    try {
+      group.site_email = await this.orm.call("project.project", "measure_app_set_email", [
+        this.projectId,
+        group.id,
+        this.state.editing[group.id],
+      ]);
+      this.cancelEmail(group);
+    } catch (error) {
+      this.state.emailError = error.data?.message || error.message || String(error);
+    }
+  }
   get changes() {
     return this.state.groups.map((group) => ({ group, ...this.summary(group) })).filter((row) => row.count);
   }
@@ -220,28 +259,7 @@ export class MeasureApp extends Component {
         return this.leave();
       }
     }
-    const body = markup(
-      this.changes
-        .map((row) => {
-          const lines = row.group.lines
-            .filter((line) => this.changed(line))
-            .map((line) => `• ${escape(this.measuredText(line))}`);
-          return [
-            `<strong>${escape(row.group.name)}</strong>`,
-            ...lines,
-            `<small class="text-muted">Relación: ${escape(this.eur(row.amount))}</small>`,
-          ].join("\n");
-        })
-        .join("\n\n")
-    );
-    this.dialog.add(ConfirmationDialog, {
-      title: "Enviar a los proveedores",
-      body,
-      confirmLabel: "Enviar",
-      cancelLabel: "Volver",
-      confirm: () => this.send(),
-      cancel: () => {},
-    });
+    this.dialog.add(SendDialog, { app: this });
   }
 
   async send() {

@@ -164,4 +164,65 @@
             </Layout>
         </div>
     </t>
+    <t t-name="incoespacio_construction_purchase_measure_app.SendDialog">
+        <t t-set="app" t-value="props.app" />
+        <Dialog title="'Enviar a los proveedores'" size="'md'">
+            <div t-foreach="app.changes" t-as="row" t-key="row.group.id" class="mb-4">
+                <t t-set="group" t-value="row.group" />
+                <strong class="d-block mb-1" t-esc="group.name" />
+                <div class="small mb-2">
+                                <t t-if="state.editing[group.id] !== undefined">
+                                    <input
+              type="email"
+              class="o_input w-100"
+              placeholder="Correo que da el proveedor"
+              t-model="state.editing[group.id]"
+            />
+                                    <div
+              t-if="state.emailError"
+              class="text-danger fw-bold mt-1"
+              t-esc="state.emailError"
+            />
+                                    <div class="text-muted my-1">
+                                        Para esta obra. Le llega a este y, además, al de su ficha<t
+                t-if="group.email"
+              > (<t t-esc="group.email" />)</t>.
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button
+                class="btn btn-primary btn-sm"
+                t-on-click="() => app.saveEmail(group)"
+              >Guardar</button>
+                                        <button
+                class="btn btn-secondary btn-sm"
+                t-on-click="() => app.cancelEmail(group)"
+              >Cancelar</button>
+                                    </div>
+                                </t>
+                                <div
+            t-else=""
+            t-attf-class="text-break {{ app.recipients(group) ? 'text-muted' : 'text-danger fw-bold' }}"
+          >
+                                    <i class="fa fa-envelope-o me-1" title="Correo de las relaciones" />
+                                    <span t-esc="app.recipients(group) or 'Sin correo: no se le enviará'" />
+                                    <button
+              class="btn btn-link btn-sm p-0 ms-2 align-baseline"
+              t-on-click="() => app.editEmail(group)"
+              t-esc="app.recipients(group) ? 'Cambiar' : 'Añadir'"
+            />
+                                </div>
+                </div>
+                <t t-foreach="group.lines" t-as="line" t-key="line.id">
+                    <div t-if="app.changed(line)">• <t t-esc="app.measuredText(line)" /></div>
+                </t>
+                <small class="text-muted">Relación: <t t-esc="app.eur(row.amount)" /></small>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-att-disabled="Object.keys(state.editing).length" t-on-click="send">
+                    Enviar
+                </button>
+                <button class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
 </templates>

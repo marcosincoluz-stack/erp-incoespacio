@@ -86,3 +86,21 @@ class TestMeasureApp(TransactionCase):
             )
         ]
         self.assertEqual(office.action_id.id, action)
+
+    def test_supplier_asks_on_site_for_another_email(self):
+        _order, other = make_obra(self.env, self.jefe, self.painter)
+        set_email = self.Project.measure_app_set_email
+        email = set_email(self.project.id, self.painter.id, "encargado@example.com")
+        self.assertEqual(self.purchase.valuation_email, email)
+        self.assertFalse(other.valuation_email)  # solo esta obra
+        self.assertEqual(self.painter.email, "pintor@example.com")  # ficha intacta
+        group = self.Project.measure_app_lines(self.project.id)["groups"][0]
+        self.assertEqual(
+            (group["email"], group["site_email"]), ("pintor@example.com", email)
+        )
+        stranger = new_test_user(self.env, login="correo_app", groups=MEASURER)
+        with self.assertRaises(AccessError):
+            self.Project.with_user(stranger).measure_app_set_email(
+                self.project.id, self.painter.id, "x@example.com"
+            )
+        self.assertFalse(set_email(self.project.id, self.painter.id, ""))

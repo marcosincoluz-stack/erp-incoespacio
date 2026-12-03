@@ -60,7 +60,13 @@ class Project(models.Model):
         for pline in plines:
             group = groups.setdefault(
                 pline.partner_id.id,
-                {"id": pline.partner_id.id, "name": pline.partner_id.name, "lines": []},
+                {
+                    "id": pline.partner_id.id,
+                    "name": pline.partner_id.name,
+                    "email": pline.partner_id.email or "",
+                    "site_email": pline.order_id.valuation_email or "",
+                    "lines": [],
+                },
             )
             group["lines"].append(
                 {
@@ -80,6 +86,20 @@ class Project(models.Model):
         for group in groups.values():
             group["done"] = all(line["done"] for line in group["lines"])
         return {"name": project.name, "groups": list(groups.values())}
+
+    @api.model
+    def measure_app_set_email(self, project_id, partner_id, email):
+        """El proveedor pide en obra otro correo: vale para sus compras de
+        esta obra (la ficha no se toca). Vacío, vuelve al de la ficha."""
+        project = self.browse(project_id)
+        project._measure_app_check()
+        orders = project._measure_open_lines().order_id.filtered(
+            lambda o: o.partner_id.id == partner_id
+        )
+        # sudo justificado: el jefe de obra solo lee las compras; cambia el
+        # correo de las de su obra, ya comprobada.
+        orders.sudo()._set_valuation_email(email)
+        return orders[:1].valuation_email or ""
 
     @api.model
     def measure_app_save(self, project_id, values, note=False, photo=False, name=False):
