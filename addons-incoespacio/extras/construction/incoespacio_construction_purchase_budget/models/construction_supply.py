@@ -100,6 +100,8 @@ class ConstructionSupply(models.Model):
             "product_uom": (self.product_uom or product.uom_po_id).id,
             "price_unit": self.price_agreed,
             "construction_line_id": line.id,
+            # En el orden del presupuesto, bajo su capítulo.
+            "sequence": line.sequence,
             "date_planned": fields.Datetime.now(),
         }
 

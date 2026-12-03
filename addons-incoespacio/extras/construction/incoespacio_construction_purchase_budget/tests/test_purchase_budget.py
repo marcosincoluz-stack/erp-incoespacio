@@ -53,6 +53,23 @@ class TestPurchaseBudget(TransactionCase):
         )
         cls.walls, cls.ceilings = cls.order.order_line
 
+    def _chapters(self):
+        """Capítulo y subcapítulo sobre las partidas, como el importador BC3."""
+        Line = self.env["sale.order.line"]
+        for seq, (name, level) in enumerate(
+            [("[C01] Acabados", 0), ("[C01.1] Pintura", 1)]
+        ):
+            Line.create(
+                {
+                    "order_id": self.order.id,
+                    "display_type": "line_section",
+                    "name": name,
+                    "bc3_level": level,
+                    "sequence": seq,
+                }
+            )
+        self.walls.sequence, self.ceilings.sequence = 5, 6
+
     def test_supplier_on_the_line_takes_target_cost(self):
         self.walls.supply_partner_id = self.painter
         supply = self.walls.supply_ids
@@ -131,3 +148,37 @@ class TestPurchaseBudget(TransactionCase):
         self.walls.supply_partner_id = self.painter
         self.ceilings.supply_partner_id = self.painter
         self.assertNotIn(self.order, [row[0] for row in atype._collect()])
+
+    def test_purchase_follows_the_budget_tree(self):
+        self._chapters()
+        self.ceilings.supply_partner_id = self.painter
+        self.order.action_confirm()
+        action = self.order.action_create_supply_purchases()
+        purchase = self.env["purchase.order"].search(action["domain"])
+        # Una partida añadida después se pone en su sitio, sin repetir capítulos.
+        self.walls.supply_partner_id = self.painter
+        self.order.action_create_supply_purchases()
+        lines = purchase.order_line.sorted(lambda l: (l.sequence, l.id))
+        self.assertEqual(
+            [(l.display_type, l.name) for l in lines],
+            [
+                ("line_section", "[C01] Acabados"),
+                ("line_section", "[C01.1] Pintura"),
+                (False, "Pintura paredes"),
+                (False, "Pintura techos"),
+            ],
+        )
+        self.assertEqual(lines[2].supply_chapter, "[C01] Acabados › [C01.1] Pintura")
+        self.assertEqual(purchase.supply_partidas, "Pintura paredes; Pintura techos")
+
+    def test_cancelled_purchase_frees_its_partidas(self):
+        self.walls.supply_partner_id = self.painter
+        self.order.action_confirm()
+        action = self.order.action_create_supply_purchases()
+        purchase = self.env["purchase.order"].search(action["domain"])
+        purchase.button_cancel()
+        self.assertFalse(self.walls.supply_ids.purchase_line_id)
+        self.walls.supply_partner_id = self.shop  # proveedor equivocado
+        action = self.order.action_create_supply_purchases()
+        new = self.env["purchase.order"].search(action["domain"])
+        self.assertEqual(new.partner_id, self.shop)

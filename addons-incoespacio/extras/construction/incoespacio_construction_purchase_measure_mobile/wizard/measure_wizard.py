@@ -155,6 +155,7 @@ class MeasureWizardLine(models.TransientModel):
         related="purchase_line_id.partner_id", string="Proveedor"
     )
     name = fields.Text(related="purchase_line_id.name", string="Partida")
+    chapter = fields.Char(related="purchase_line_id.supply_chapter", string="Capítulo")
     product_uom = fields.Many2one(related="purchase_line_id.product_uom", string="Ud.")
     product_qty = fields.Float(
         related="purchase_line_id.product_qty", string="Contratado"

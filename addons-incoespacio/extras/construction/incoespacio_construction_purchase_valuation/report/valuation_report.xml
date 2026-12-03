@@ -40,7 +40,12 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <t t-foreach="doc.line_ids.filtered(lambda l: l.qty_period)" t-as="line">
+                                <t t-set="chapter" t-value="False" />
+                                <t t-foreach="doc._report_lines()" t-as="line">
+                                    <tr t-if="line.chapter and line.chapter != chapter" class="table-light">
+                                        <td colspan="7"><strong t-out="line.chapter" /></td>
+                                    </tr>
+                                    <t t-set="chapter" t-value="line.chapter" />
                                     <tr>
                                         <td><span t-field="line.name" /></td>
                                         <td class="text-end"><span t-field="line.product_uom.name" /></td>

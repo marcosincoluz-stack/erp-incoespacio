@@ -118,6 +118,13 @@ class PurchaseValuation(models.Model):
             )
         return True
 
+    def _report_lines(self):
+        """Lo medido este periodo, en el orden del presupuesto."""
+        self.ensure_one()
+        return self.line_ids.filtered("qty_period").sorted(
+            lambda l: (l.purchase_line_id.sequence, l.id)
+        )
+
     def _amount_text(self):
         self.ensure_one()
         return "%.2f %s" % (self.amount_total, self.currency_id.symbol or "")
@@ -135,6 +142,7 @@ class PurchaseValuationLine(models.Model):
         "purchase.order.line", string="Partida", required=True, ondelete="cascade"
     )
     name = fields.Text(related="purchase_line_id.name", string="Concepto")
+    chapter = fields.Char(related="purchase_line_id.supply_chapter", string="Capítulo")
     product_uom = fields.Many2one(related="purchase_line_id.product_uom", string="Ud.")
     currency_id = fields.Many2one(related="valuation_id.currency_id")
     qty_previous = fields.Float(string="Medido antes", digits="Product Unit of Measure")

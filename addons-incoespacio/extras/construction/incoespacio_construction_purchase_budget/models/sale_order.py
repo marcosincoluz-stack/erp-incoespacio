@@ -166,6 +166,37 @@ class SaleOrder(models.Model):
                 lines.supply_ids.filtered(lambda s: not s.purchase_line_id)
             )
 
+    def _supply_chapters(self):
+        """{id de partida: [capítulo, subcapítulo…]} siguiendo el árbol del BC3."""
+        self.ensure_one()
+        chapters, path = {}, []
+        for line in self.order_line.sorted(lambda l: (l.sequence, l.id)):
+            if line.display_type == "line_section":
+                path = path[: line.bc3_level or 0] + [line]
+            elif not line.display_type:
+                chapters[line.id] = path
+        return chapters
+
+    def _supply_add_sections(self, purchase, chapters):
+        """Pone en la compra los capítulos de sus partidas, en el orden del
+        presupuesto, para que el proveedor vea el mismo árbol."""
+        done = purchase.order_line.filtered(lambda l: l.display_type == "line_section")
+        have = set(done.mapped("name"))
+        sections = self.env["sale.order.line"]
+        for pline in purchase.order_line.filtered("construction_line_id"):
+            for section in chapters.get(pline.construction_line_id.id, []):
+                sections |= section
+        for section in sections.filtered(lambda s: s.name not in have):
+            self.env["purchase.order.line"].create(
+                {
+                    "order_id": purchase.id,
+                    "display_type": "line_section",
+                    "name": section.name,
+                    "sequence": section.sequence,
+                    "product_qty": 0,
+                }
+            )
+
     def action_create_supply_purchases(self):
         """Una compra por proveedor con sus partidas. Repetible: solo añade lo
         nuevo, y si el proveedor ya tiene una compra en borrador de la obra,
@@ -182,6 +213,7 @@ class SaleOrder(models.Model):
             )
         Purchase = self.env["purchase.order"]
         orders = Purchase
+        chapters = self._supply_chapters()
         for partner, group in groupby(
             todo.sorted("partner_id"), key=lambda s: s.partner_id
         ):
@@ -204,6 +236,7 @@ class SaleOrder(models.Model):
                     supply._purchase_line_vals(order)
                 )
                 supply.purchase_line_id = line
+            self._supply_add_sections(order, chapters)
             orders |= order
         self.message_post(
             body=_("Compras creadas o ampliadas: %s") % ", ".join(orders.mapped("name"))
