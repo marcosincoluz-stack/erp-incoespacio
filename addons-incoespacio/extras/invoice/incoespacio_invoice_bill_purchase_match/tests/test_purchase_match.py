@@ -111,6 +111,32 @@ class TestPurchaseMatch(TransactionCase):
         self.assertIn("facturado a origen 400", bill.bill_check_reasons)
         self.assertEqual(bill.bill_review_state, "pending")
 
+    def test_other_price_says_the_price_not_out_of_contract(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        bill = self._ocr(300, price=12.3, numero=valuation.name)
+        self.assertEqual(bill.bill_purchase_id, self.purchase1)
+        self.assertIn("precio 12.30, pactado 12.00", bill.bill_check_reasons)
+        self.assertNotIn("fuera de contrato", bill.bill_check_reasons)
+        self.assertEqual(bill.bill_review_state, "pending")
+
+    def test_site_manager_accepts_other_price_valuation_invoiced(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        bill = self._ocr(300, price=12.3, numero=valuation.name)
+        bill._bill_review_set("approved", "Subida pactada en obra")
+        bill.action_post()
+        self.assertEqual(valuation.state, "invoiced")
+
+    def test_rejected_bill_does_not_hold_the_valuation(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        wrong = self._ocr(320, numero=valuation.name)
+        wrong._bill_review_set("rejected", "Ha medido de más")
+        right = self._ocr(300, numero=valuation.name + " R")
+        self.assertNotIn("ya la cobra", right.bill_check_reasons or "")
+        self.assertEqual(right.bill_review_state, "approved")
+
     def test_right_amount_with_reference_marks_valuation_invoiced(self):
         self._measure(self.purchase1, 300)
         valuation = self.env["construction.purchase.valuation"].search(

@@ -33,9 +33,7 @@ class AccountMove(models.Model):
     bill_purchase_candidate_ids = fields.Many2many(
         "purchase.order", string="Compras posibles", copy=False, readonly=True
     )
-    bill_auto_approved = fields.Boolean(
-        string="Aprobada sola", copy=False, readonly=True
-    )
+    bill_auto_approved = fields.Boolean("Aprobada sola", copy=False, readonly=True)
     bill_match_mode = fields.Selection(
         [
             ("lines", "Por líneas"),
@@ -205,6 +203,7 @@ class AccountMove(models.Model):
             [
                 ("bill_valuation_id", "=", valuation.id),
                 ("state", "!=", "cancel"),
+                ("bill_review_state", "!=", "rejected"),  # esa no se paga
                 ("id", "!=", self._origin.id or 0),
             ],
             limit=1,
@@ -293,8 +292,8 @@ class AccountMove(models.Model):
     def action_post(self):
         res = super().action_post()
         for move in self.filtered("bill_valuation_id"):
-            if move._bill_valuation_fits(move.bill_valuation_id):
-                # sudo justificado: facturación no edita relaciones valoradas;
-                # solo se marca la que esta factura acaba de cobrar.
-                move.bill_valuation_id.sudo().state = "invoiced"
+            # Cuadra o el jefe la dio por buena (sudo: facturación no edita RV).
+            rv = move.bill_valuation_id
+            if move.bill_review_state == "approved" or move._bill_valuation_fits(rv):
+                rv.sudo().state = "invoiced"
         return res

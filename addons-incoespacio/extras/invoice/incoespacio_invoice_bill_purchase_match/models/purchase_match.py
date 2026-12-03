@@ -41,23 +41,18 @@ def _net_price(line):
 class AccountMove(models.Model):
     _inherit = "account.move"
 
+    def _bill_param(self, key, default):
+        return float(self.env["ir.config_parameter"].sudo().get_param(key, default))
+
     def _bill_close_enough(self, value, target):
         """¿value vale lo mismo que target, salvo redondeos del proveedor?"""
-        pct = float(
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param(_TOLERANCE_PARAM, _TOLERANCE_PCT)
-        )
+        pct = self._bill_param(_TOLERANCE_PARAM, _TOLERANCE_PCT)
         tolerance = max(_TOLERANCE_MIN, abs(target) * pct / 100.0)
         return abs(value - target) <= tolerance + 1e-9
 
     def _bill_amount_close(self, value, target):
         """¿El total de la factura es el de la relación, salvo céntimos?"""
-        tolerance = float(
-            self.env["ir.config_parameter"]
-            .sudo()
-            .get_param(_AMOUNT_PARAM, _AMOUNT_TOLERANCE)
-        )
+        tolerance = self._bill_param(_AMOUNT_PARAM, _AMOUNT_TOLERANCE)
         return abs(value - target) <= tolerance + 1e-9
 
     def _bill_match_text(self, data=None):
@@ -118,6 +113,11 @@ class AccountMove(models.Model):
                     or float_compare(line.quantity, left, precision_digits=4) <= 0
                 )
             ]
+            if not options and not strict:
+                # Otro precio: se enlaza por el concepto para que el aviso lo diga.
+                options = [
+                    p for p in pending if _score(words, _words(p.name)) >= _MIN_SCORE
+                ]
             if len(options) > 1:
                 options = [
                     pline
