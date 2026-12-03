@@ -19,6 +19,7 @@ const EUR = new Intl.NumberFormat("es-ES", {
   useGrouping: "always",
 });
 const MAX_PHOTO = 1600; // px del lado mayor: la foto del móvil, más ligera
+const HOME = "incoespacio_construction_purchase_measure_app.action_measure_app";
 
 function parse(text) {
   const value = parseFloat(
@@ -45,7 +46,15 @@ export class MeasureApp extends Component {
     // La obra va en la URL: al recargar el móvil se vuelve a la misma obra.
     this.projectId = parseInt(this.props.action.params?.project_id) || false;
     const router = useService("router");
-    onMounted(() => this.projectId && router.pushState({ project_id: this.projectId }));
+    // Al recargar dentro de una obra Odoo no rehace las migas: se vuelve a
+    // entrar desde Mis obras para que salga la flecha de volver.
+    this.reentering = this.projectId && this.env.config.breadcrumbs.length < 2;
+    onMounted(() => {
+      if (this.reentering) {
+        return this.reenter();
+      }
+      return this.projectId && router.pushState({ project_id: this.projectId });
+    });
     this.state = useState({
       projects: [],
       groups: [],
@@ -57,7 +66,15 @@ export class MeasureApp extends Component {
       saving: false,
       error: "",
     });
-    onWillStart(() => (this.projectId ? this.loadLines() : this.loadProjects()));
+    onWillStart(() => {
+      if (!this.reentering) {
+        return this.projectId ? this.loadLines() : this.loadProjects();
+      }
+    });
+  }
+  async reenter() {
+    await this.action.doAction(HOME, { clearBreadcrumbs: true });
+    await this.openProject({ id: this.projectId });
   }
 
   // --- Mis obras ---
@@ -235,9 +252,7 @@ export class MeasureApp extends Component {
         this.env.config.historyBack();
       } else {
         // Se recargó dentro de la obra: no hay migas a las que volver.
-        await this.action.doAction("incoespacio_construction_purchase_measure_app.action_measure_app", {
-          clearBreadcrumbs: true,
-        });
+        await this.action.doAction(HOME, { clearBreadcrumbs: true });
       }
     } catch (error) {
       // Lo escrito sigue en pantalla y en el móvil: se puede volver a pulsar.

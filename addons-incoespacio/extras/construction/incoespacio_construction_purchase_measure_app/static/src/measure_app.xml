@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="incoespacio_construction_purchase_measure_app.MeasureApp">
         <div class="o_action o_measure_app">
-            <Layout display="{ controlPanel: { disableDropdown: true } }">
+            <Layout t-if="!reentering" display="{ controlPanel: { disableDropdown: true } }">
                 <!-- A la derecha, como la navegación; la vuelta atrás queda a la izquierda. -->
                 <t t-set-slot="control-panel-navigation-additional">
                     <button
