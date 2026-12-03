@@ -94,7 +94,8 @@ class ConstructionSupply(models.Model):
         return {
             "order_id": order.id,
             "product_id": product.id,
-            "name": "[%s] %s" % (code, name) if code else name,
+            # El nombre de la partida BC3 ya suele llevar su código delante.
+            "name": "[%s] %s" % (code, name) if code and code not in name else name,
             "product_qty": self.product_qty,
             "product_uom": (self.product_uom or product.uom_po_id).id,
             "price_unit": self.price_agreed,
