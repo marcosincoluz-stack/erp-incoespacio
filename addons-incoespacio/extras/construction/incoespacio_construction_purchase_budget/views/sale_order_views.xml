@@ -34,12 +34,20 @@
           role="status"
           invisible="state != 'sale' or not bc3 or not supply_missing_count"
         >
-                    <field name="supply_missing_count" class="oe_inline" /> partidas sin proveedor.
-                    Pon el proveedor y el precio pactado en cada partida y pulsa «Crear compras».
+                    <span invisible="supply_missing_count != 1">1 partida sin proveedor (en rojo).</span>
+                    <span invisible="supply_missing_count == 1"><field
+            name="supply_missing_count"
+            class="oe_inline"
+          /> partidas sin proveedor (en rojo).</span>
+                    Pon el proveedor y el precio pactado y pulsa «Crear compras».
                 </div>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='name']" position="attributes">
+                <attribute name="decoration-danger">supply_missing and parent.bc3 and parent.state == 'sale'</attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/tree/field[@name='qty_planned']" position="after">
                 <field name="supply_count" column_invisible="1" />
+                <field name="supply_missing" column_invisible="1" />
                 <field name="supply_over_target" column_invisible="1" />
                 <field
           name="supply_partner_id"
