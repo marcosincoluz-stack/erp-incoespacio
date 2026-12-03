@@ -6,7 +6,8 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form" />
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside">
+            <!-- Los botones azules juntos, a la izquierda, tras «Crear factura». -->
+            <xpath expr="//button[@id='create_invoice']" position="after">
                 <button
           name="action_create_certification"
           string="Nueva Certificación"
@@ -14,6 +15,8 @@
           class="btn-primary"
           invisible="state not in ('sale', 'done')"
         />
+            </xpath>
+            <xpath expr="//header" position="inside">
                 <button
           name="action_return_retention"
           string="Devolver retención"

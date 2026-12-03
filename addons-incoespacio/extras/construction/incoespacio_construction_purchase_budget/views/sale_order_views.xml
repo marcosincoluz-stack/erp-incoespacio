@@ -5,7 +5,7 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="incoespacio_bc3_planned_cost.view_order_form_inherit_planned_cost" />
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside">
+            <xpath expr="//button[@id='create_invoice']" position="after">
                 <field name="supply_pending_count" invisible="1" />
                 <button
           name="action_create_supply_purchases"
