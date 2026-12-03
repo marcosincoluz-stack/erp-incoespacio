@@ -102,13 +102,26 @@ class ConstructionCertification(models.Model):
 
         return self.pending_bill_ids.filtered(covered)
 
+    def _cover(self, bills):
+        # sudo: quien certifica (jefe de obra, ventas) solo lee las facturas;
+        # aquí solo se apunta en qué certificación quedan cubiertas.
+        bills.sudo().write({"certification_id": self.id})
+
+    def _uncover(self):
+        bills = (
+            self.env["account.move"]
+            .sudo()
+            .search([("certification_id", "in", self.ids)])
+        )
+        bills.write({"certification_id": False})
+
     def action_cover_bills(self, late=True):
         """Pasa a la última certificación aprobada las facturas que ya cubre."""
         for cert in self:
             bills, last = cert._coverable_bills(late), cert._last_confirmed_cert()
             if not bills:
                 continue
-            bills.write({"certification_id": last.id})
+            last._cover(bills)
             cert.invalidate_recordset()
             last.message_post(
                 body=_("Facturas llegadas después de certificar, ya cubiertas: %s")
@@ -126,10 +139,10 @@ class ConstructionCertification(models.Model):
 
     def action_confirm(self):
         self.ensure_one()
-        bills = self.env["account.move"].search(self._pending_bill_domain())
+        bills = self.env["account.move"].sudo().search(self._pending_bill_domain())
         res = super().action_confirm()
         if bills:
-            bills.write({"certification_id": self.id})
+            self._cover(bills)
             self.message_post(
                 body=_("Facturas de proveedor cubiertas: %s")
                 % ", ".join(bills.mapped("name"))
@@ -138,16 +151,12 @@ class ConstructionCertification(models.Model):
 
     def action_draft(self):
         res = super().action_draft()
-        self.env["account.move"].search([("certification_id", "in", self.ids)]).write(
-            {"certification_id": False}
-        )
+        self._uncover()
         return res
 
     def action_cancel(self):
         res = super().action_cancel()
-        self.env["account.move"].search([("certification_id", "in", self.ids)]).write(
-            {"certification_id": False}
-        )
+        self._uncover()
         return res
 
     def action_view_pending_bills(self):

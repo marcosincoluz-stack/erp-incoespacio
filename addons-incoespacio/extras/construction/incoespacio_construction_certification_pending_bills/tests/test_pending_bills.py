@@ -144,6 +144,30 @@ class TestPendingBills(TransactionCase):
         self.assertFalse(same_day.certification_id)
         self.assertEqual(historical.certification_id, billed)
 
+    def test_salesman_without_accounting_certifies(self):
+        """Quien certifica no edita facturas: aun así quedan cubiertas."""
+        seller = self.env["res.users"].create(
+            {
+                "name": "Certifica",
+                "login": "certifica_pending",
+                "email": "certifica@example.com",
+                "groups_id": [
+                    (
+                        6,
+                        0,
+                        [self.env.ref("sales_team.group_sale_salesman_all_leads").id],
+                    )
+                ],
+            }
+        )
+        self.assertFalse(seller.has_group("account.group_account_invoice"))
+        cert = self._cert()
+        bill = self._bill(40, cert.date)
+        cert.with_user(seller).action_confirm()
+        self.assertEqual(bill.certification_id, cert)
+        cert.with_user(seller).action_draft()
+        self.assertFalse(bill.certification_id)
+
     def test_demo_subcapitulos_bc3(self):
         path = os.path.join(os.path.dirname(__file__), "DEMO_subcapitulos.bc3")
         with open(path, "rb") as demo:
