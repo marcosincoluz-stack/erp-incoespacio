@@ -1,3 +1,5 @@
+import json
+
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 
@@ -27,14 +29,24 @@ class TestPurchaseMatch(TransactionCase):
         purchase.order_line.with_user(self.jefe).measure_qty_origin = qty
 
     def _ocr(
-        self, qty, price=12.0, numero="F-1", text="Pintura paredes", subtotal=None
+        self,
+        qty,
+        price=12.0,
+        numero="F-1",
+        text="Pintura paredes",
+        subtotal=None,
+        refs=None,
     ):
         move = self.env["account.move"].create(
             {"move_type": "in_invoice", "partner_id": self.painter.id}
         )
         move._apply_ai_extracted_data(
             {
-                "factura": {"numero": numero, "fecha_emision": "2026-11-26"},
+                "factura": {
+                    "numero": numero,
+                    "fecha_emision": "2026-11-26",
+                    "referencias": refs or [],
+                },
                 "emisor": {"cif": "B11111111", "nombre": "Pinturas García"},
                 "receptor": {"cif": "B25962432", "nombre": "Incoespacio SL"},
                 "lineas": [
@@ -122,6 +134,21 @@ class TestPurchaseMatch(TransactionCase):
         self.assertIn("precio 12.30, pactado 12.00", bill.bill_check_reasons)
         self.assertNotIn("fuera de contrato", bill.bill_check_reasons)
         self.assertEqual(bill.bill_review_state, "pending")
+
+    def test_reference_read_by_the_ocr_finds_the_purchase(self):
+        """«Su referencia: relación valorada RV/…» llega en factura.referencias,
+        no en las líneas: con otro precio, solo la referencia la enlaza."""
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        refs = ["relación valorada %s" % valuation.name]
+        bill = self._ocr(300, price=12.3, numero="PI-7", refs=refs)
+        self.assertEqual(bill.bill_valuation_id, valuation)
+        self.assertIn("precio 12.30, pactado 12.00", bill.bill_check_reasons)
+        # «Buscar compra» a mano relee lo que guardó el OCR.
+        bill.write({"bill_purchase_id": False, "bill_valuation_id": False})
+        bill.ocr_raw_extracted_json = json.dumps({"factura": {"referencias": refs}})
+        bill.action_bill_purchase_match()
+        self.assertEqual(bill.bill_valuation_id, valuation)
 
     def test_other_price_picks_the_closest_of_similar_lines(self):
         line = self.purchase1.order_line

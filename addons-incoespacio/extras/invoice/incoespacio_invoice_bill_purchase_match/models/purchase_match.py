@@ -56,7 +56,8 @@ class AccountMove(models.Model):
         return abs(value - target) <= tolerance + 1e-9
 
     def _bill_match_text(self, data=None):
-        bits = [json.dumps(data or {}, ensure_ascii=False), self.ref or ""]
+        raw = json.dumps(data, ensure_ascii=False) if data else None  # o lo guardado
+        bits = [raw or self.ocr_raw_extracted_json or "", self.ref or ""]
         bits += self.invoice_line_ids.mapped("name")
         return " ".join(b for b in bits if b).upper()
 

@@ -50,6 +50,7 @@ REGLAS DE FISCALIDAD Y EXTRACCIÓN (ESPAÑA):
    - Número de factura: código o serie completo del emisor (ej: '2024/0145', 'B-1289').
    - Fecha de emisión: Formato obligatorio 'YYYY-MM-DD'.
    - Fecha de vencimiento: Formato 'YYYY-MM-DD' si está indicada; si no, null.
+   - Referencias: todo lo que la factura cite de nuestros documentos ("Su referencia", pedido o compra como 'P00012', relación valorada como 'RV/2026/0001', albarán, obra). Una por elemento, copiada tal cual; [] si no hay ninguna.
 4. LÍNEAS DE FACTURA:
    - Extrae cada concepto desglosado con: descripción, cantidad (float), precio_unitario (float), porcentaje_iva (float, ej: 21.0, 10.0, 4.0, 0.0) e importe de línea (subtotal sin impuestos).
    - precio_unitario es el precio antes del descuento. subtotal es el importe de la línea después de los descuentos, sin impuestos.
@@ -99,7 +100,8 @@ Debes responder ÚNICAMENTE un objeto JSON válido con la siguiente estructura e
     "iva_total": 21.0,
     "retencion_irpf_porcentaje": 0.0,
     "retencion_irpf_cuota": 0.0,
-    "total": 121.0
+    "total": 121.0,
+    "referencias": ["RV/2026/0001", "P00012", "Obra: Reforma local Calle Mayor 3"]
   },
   "lineas": [
     {
