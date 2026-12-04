@@ -9,4 +9,4 @@ La pantalla con la que el jefe de obra mide cada día 25 desde el móvil. Es lo 
 
 Lo escrito se guarda en el propio móvil mientras se mide: si se cierra la pantalla o falla la conexión, al volver a la obra sigue ahí.
 
-Por detrás usa el asistente de `incoespacio_construction_purchase_measure_mobile` (mismas reglas, foto y envío). A quien mide en obra se le pone esta pantalla como inicio, si no tenía otra elegida.
+Por detrás usa el asistente de `incoespacio_construction_purchase_measure_mobile` (mismas reglas, foto y envío). En el móvil, quien mide en obra entra directo a esta pantalla; en el PC entra como cualquier usuario.

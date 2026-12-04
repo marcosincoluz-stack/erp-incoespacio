@@ -70,22 +70,10 @@ class TestMeasureApp(TransactionCase):
         with self.assertRaises(AccessError):
             self.Project.with_user(stranger).measure_app_lines(self.project.id)
 
-    def test_measurers_land_on_the_measure_screen(self):
-        action = self.env.ref(
-            "incoespacio_construction_purchase_measure_app.action_measure_app"
-        ).id
-        self.assertEqual(self.jefe.action_id.id, action)
-        office = new_test_user(self.env, login="oficina_app", groups="base.group_user")
-        self.assertFalse(office.action_id)
-        office.groups_id = [
-            (
-                4,
-                self.env.ref(
-                    "incoespacio_construction_purchase_measure.group_purchase_measurer"
-                ).id,
-            )
-        ]
-        self.assertEqual(office.action_id.id, action)
+    def test_measure_screen_is_not_a_fixed_home(self):
+        # En el PC el jefe entra como cualquiera: lo de abrir «Medir hoy» en
+        # el móvil lo decide el navegador (mobile_home.js).
+        self.assertFalse(self.jefe.action_id)
 
     def test_supplier_asks_on_site_for_another_email(self):
         _order, other = make_obra(self.env, self.jefe, self.painter)
