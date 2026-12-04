@@ -113,11 +113,10 @@ class AccountMove(models.Model):
                     or float_compare(line.quantity, left, precision_digits=4) <= 0
                 )
             ]
-            if not options and not strict:
-                # Otro precio: se enlaza por el concepto para que el aviso lo diga.
-                options = [
-                    p for p in pending if _score(words, _words(p.name)) >= _MIN_SCORE
-                ]
+            if not options and not strict:  # otro precio: el concepto más parecido
+                score = {p: _score(words, _words(p.name)) for p in pending}
+                top = max(score.values(), default=0)
+                options = [p for p, s in score.items() if s == top >= _MIN_SCORE]
             if len(options) > 1:
                 options = [
                     pline

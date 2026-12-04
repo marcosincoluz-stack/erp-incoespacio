@@ -122,6 +122,15 @@ class TestPurchaseMatch(TransactionCase):
         self.assertNotIn("fuera de contrato", bill.bill_check_reasons)
         self.assertEqual(bill.bill_review_state, "pending")
 
+    def test_other_price_picks_the_closest_of_similar_lines(self):
+        line = self.purchase1.order_line
+        line.copy({"order_id": self.purchase1.id, "name": "Pintura techos"})
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        bill = self._ocr(300, price=12.3, numero=valuation.name)
+        self.assertEqual(bill.invoice_line_ids.purchase_line_id, line)
+        self.assertIn("precio 12.30, pactado 12.00", bill.bill_check_reasons)
+
     def test_site_manager_accepts_other_price_valuation_invoiced(self):
         self._measure(self.purchase1, 300)
         valuation = self._valuation(self.purchase1)
