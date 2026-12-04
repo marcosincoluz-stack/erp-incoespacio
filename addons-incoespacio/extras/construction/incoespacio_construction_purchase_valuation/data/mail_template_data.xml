@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo noupdate="1">
+    <!-- Al correo de obra, si lo hay; la ficha del proveedor, en copia si
+         tiene correo. Odoo crea el contacto del correo de obra al enviar. -->
     <record id="mail_template_valuation" model="mail.template">
         <field name="name">Relación valorada al proveedor</field>
         <field name="model_id" ref="model_construction_purchase_valuation" />
         <field name="subject">Relación valorada {{ object.name }} · {{ object.project_id.name }}</field>
-        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field
+      name="partner_to"
+    >{{ object.partner_id.id if object.partner_id.email or not object.purchase_id.valuation_email else '' }}</field>
+        <field name="email_to">{{ object.purchase_id.valuation_email or '' }}</field>
         <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
         <field name="report_template_ids" eval="[(4, ref('action_report_valuation'))]" />
         <field name="body_html" type="html">

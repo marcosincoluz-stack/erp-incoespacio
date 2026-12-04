@@ -39,6 +39,13 @@
             icon="fa-envelope"
             invisible="state != 'draft'"
           />
+                    <button
+            name="action_resend"
+            type="object"
+            string="Reenviar"
+            icon="fa-envelope"
+            invisible="state == 'draft'"
+          />
                     <field name="state" widget="statusbar" />
                 </header>
                 <sheet>
@@ -57,18 +64,36 @@
                             <field name="currency_id" invisible="1" />
                         </group>
                     </group>
-                    <field name="line_ids">
-                        <tree>
-                            <field name="name" />
-                            <field name="product_uom" options="{'no_open': True}" />
-                            <field name="qty_previous" />
-                            <field name="qty_origin" />
-                            <field name="qty_period" />
-                            <field name="price_unit" />
-                            <field name="amount" sum="Total" />
-                            <field name="currency_id" column_invisible="1" />
-                        </tree>
-                    </field>
+                    <notebook>
+                        <page name="lines" string="Lo medido">
+                            <field name="line_ids">
+                                <tree>
+                                    <field name="name" />
+                                    <field name="product_uom" options="{'no_open': True}" />
+                                    <field name="qty_previous" />
+                                    <field name="qty_origin" />
+                                    <field name="qty_period" />
+                                    <field name="price_unit" />
+                                    <field name="amount" sum="Total" />
+                                    <field name="currency_id" column_invisible="1" />
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="measures" string="Mediciones">
+                            <field name="measure_ids">
+                                <tree>
+                                    <field name="date" />
+                                    <field name="purchase_line_id" string="Partida" />
+                                    <field name="qty_previous" />
+                                    <field name="qty_origin" />
+                                    <field name="qty_period" />
+                                    <field name="product_uom" string="Ud." options="{'no_open': True}" />
+                                    <field name="user_id" />
+                                    <field name="note" />
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids" />
@@ -88,7 +113,12 @@
                 <field name="project_id" />
                 <filter name="draft" string="Por enviar" domain="[('state', '=', 'draft')]" />
                 <filter name="sent" string="Enviadas sin facturar" domain="[('state', '=', 'sent')]" />
+                <filter name="invoiced" string="Facturadas" domain="[('state', '=', 'invoiced')]" />
                 <filter name="mine" string="Mis obras" domain="[('project_id.user_id', '=', uid)]" />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}" />
+                    <filter name="group_partner" string="Proveedor" context="{'group_by': 'partner_id'}" />
+                </group>
             </search>
         </field>
     </record>
@@ -97,9 +127,9 @@
         <field name="name">Relaciones valoradas</field>
         <field name="res_model">construction.purchase.valuation</field>
         <field name="view_mode">tree,form</field>
-        <field name="context">{'search_default_draft': 1}</field>
+        <field name="context">{'search_default_group_project': 1}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No hay relaciones por enviar.</p>
+            <p class="o_view_nocontent_smiling_face">Aún no hay relaciones valoradas.</p>
             <p>Se preparan solas al apuntar lo medido a cada proveedor.</p>
         </field>
     </record>

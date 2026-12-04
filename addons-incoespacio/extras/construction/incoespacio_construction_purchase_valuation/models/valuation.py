@@ -12,6 +12,8 @@ class PurchaseValuation(models.Model):
     _name = "construction.purchase.valuation"
     _inherit = ["mail.thread"]
     _description = "Relación valorada a proveedor"
+    # El jefe de obra solo lee la relación (de sus obras) y aun así la reenvía.
+    _mail_post_access = "read"
     _order = "date desc, id desc"
 
     name = fields.Char(string="Referencia", default="/", readonly=True, copy=False)
@@ -36,6 +38,9 @@ class PurchaseValuation(models.Model):
     )
     line_ids = fields.One2many(
         "construction.purchase.valuation.line", "valuation_id", string="Partidas"
+    )
+    measure_ids = fields.One2many(
+        "construction.purchase.measure", "valuation_id", string="Mediciones"
     )
     amount_total = fields.Monetary(
         string="Importe a facturar", compute="_compute_amount_total", store=True
@@ -109,8 +114,9 @@ class PurchaseValuation(models.Model):
             # sudo justificado: el jefe de obra solo lee la relación; se envía
             # una vez comprobado que es su obra.
             valuation = valuation.sudo()
-            template.sudo().send_mail(
-                valuation.id, email_values=valuation._mail_values()
+            # Queda en el chatter: a quién, qué texto y el PDF.
+            valuation.message_post_with_source(
+                template, message_type="comment", subtype_xmlid="mail.mt_comment"
             )
             valuation.state = "sent"
             valuation.purchase_id.message_post(
@@ -124,17 +130,28 @@ class PurchaseValuation(models.Model):
         self.ensure_one()
         return bool(self.partner_id.email or self.purchase_id.valuation_email)
 
-    def _mail_values(self):
-        """El correo de obra, si el proveedor dio uno; la ficha recibe copia
-        (y si no tiene correo, solo va al de obra)."""
-        site = self.purchase_id.valuation_email
-        if not site:
-            return None
-        return (
-            {"email_to": site}
-            if self.partner_id.email
-            else {"email_to": site, "recipient_ids": []}
+    def action_resend(self):
+        """Reenviar (otro correo, otro destinatario): la ventana de correo de
+        Odoo con la plantilla y el PDF. Puede quien ve la relación."""
+        self.ensure_one()
+        self.check_access_rule("read")
+        template = self.env.ref(
+            "incoespacio_construction_purchase_valuation.mail_template_valuation"
         )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Reenviar %s") % self.name,
+            "res_model": "mail.compose.message",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "new",
+            "context": {
+                "default_model": self._name,
+                "default_res_ids": self.ids,
+                "default_template_id": template.id,
+                "default_composition_mode": "comment",
+            },
+        }
 
     def _report_lines(self):
         """Lo medido este periodo, en el orden del presupuesto."""

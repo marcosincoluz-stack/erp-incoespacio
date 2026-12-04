@@ -47,4 +47,10 @@
         <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
+    <record id="rule_validator_all_measures" model="ir.rule">
+        <field name="name">Facturación: todas las mediciones</field>
+        <field name="model_id" ref="incoespacio_construction_purchase_measure.model_construction_purchase_measure" />
+        <field name="groups" eval="[(4, ref('incoespacio_security.group_invoice_validator'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
 </odoo>

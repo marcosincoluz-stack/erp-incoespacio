@@ -6,14 +6,26 @@ from odoo.tools import email_normalize
 class ConstructionPurchaseMeasure(models.Model):
     _inherit = "construction.purchase.measure"
 
+    valuation_id = fields.Many2one(
+        "construction.purchase.valuation",
+        string="Relación valorada",
+        ondelete="set null",
+        index=True,
+        readonly=True,
+    )
+
     @api.model_create_multi
     def create(self, vals_list):
-        measures = super().create(vals_list)
         # sudo justificado: el jefe de obra solo lee las relaciones; cada
         # medición suya prepara la de su compra.
         Valuation = self.env["construction.purchase.valuation"].sudo()
-        for measure in measures:
-            Valuation._draft_for(measure.purchase_id)._add_measure(measure.sudo())
+        Line = self.env["purchase.order.line"].sudo()
+        for vals in vals_list:
+            purchase = Line.browse(vals["purchase_line_id"]).order_id
+            vals["valuation_id"] = Valuation._draft_for(purchase).id
+        measures = super().create(vals_list)
+        for measure in measures.sudo():
+            measure.valuation_id._add_measure(measure)
         return measures
 
 

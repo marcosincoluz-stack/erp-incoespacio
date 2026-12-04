@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests.common import TransactionCase, new_test_user
 
 from odoo.addons.incoespacio_construction_purchase_measure.tests.test_purchase_measure import (
@@ -45,11 +45,13 @@ class TestValuation(TransactionCase):
         self.painter.email = "pintor@example.com"
         valuation.with_user(self.jefe).action_send()
         self.assertEqual(valuation.state, "sent")
-        mail = self.env["mail.mail"].search(
-            [("model", "=", valuation._name), ("res_id", "=", valuation.id)]
-        )
-        self.assertTrue(mail.attachment_ids)
-        self.assertIn(valuation.name, mail.subject)
+        # Queda en su chatter: a quién, el asunto y el PDF.
+        sent = valuation.message_ids.filtered(lambda m: m.message_type == "comment")
+        self.assertEqual(sent.partner_ids, self.painter)
+        self.assertTrue(sent.attachment_ids)
+        self.assertIn(valuation.name, sent.subject)
+        self.assertEqual(sent.author_id, self.jefe.partner_id)
+        self.assertEqual(valuation.measure_ids.qty_origin, 300)
         self.assertIn(valuation.name, self.purchase.message_ids[:1].body)
         self._measure(450)
         new = self._drafts()
@@ -71,15 +73,41 @@ class TestValuation(TransactionCase):
         with self.assertRaises(ValidationError):
             self.purchase._set_valuation_email("no es un correo")
         self.purchase._set_valuation_email(" obra@example.com ")
-        Mail = self.env["mail.mail"]
         for qty, partner_email in ((300, False), (450, "pintor@example.com")):
             self.painter.email = partner_email
             self._measure(qty)
             valuation = self._drafts()
             valuation.with_user(self.jefe).action_send()  # sin ficha: solo a obra
-            mail = Mail.search(
-                [("model", "=", valuation._name), ("res_id", "=", valuation.id)]
-            )
-            self.assertEqual(mail.email_to, "obra@example.com")
-            expected = self.painter if partner_email else self.painter.browse()
-            self.assertEqual(mail.recipient_ids, expected)
+            sent = valuation.message_ids.filtered(lambda m: m.message_type == "comment")
+            self.assertIn("obra@example.com", sent.partner_ids.mapped("email"))
+            self.assertEqual(self.painter in sent.partner_ids, bool(partner_email), qty)
+
+    def _resend(self, user, email):
+        action = self.valuation.with_user(user).action_resend()
+        composer = (
+            self.env["mail.compose.message"]
+            .with_user(user)
+            .with_context(action["context"])
+            .create({})
+        )
+        self.assertTrue(composer.attachment_ids)  # el PDF
+        other = self.env["res.partner"].create({"name": email, "email": email})
+        composer.partner_ids = other
+        composer.action_send_mail()
+        return other
+
+    def test_resend_to_another_email_stays_in_the_chatter(self):
+        self.painter.email = "pintor@example.com"
+        self._measure(300)
+        self.valuation = self._drafts()
+        self.valuation.with_user(self.jefe).action_send()
+        other = self._resend(self.jefe, "otro@example.com")
+        sent = self.valuation.message_ids.filtered(
+            lambda m: m.message_type == "comment"
+        )
+        self.assertEqual(len(sent), 2)
+        self.assertEqual(sent[0].partner_ids, other)
+        self.assertFalse(self.purchase.valuation_email)  # solo ese envío
+        stranger = new_test_user(self.env, login="otro_jefe_rv", groups=MEASURER)
+        with self.assertRaises(AccessError):
+            self.valuation.with_user(stranger).action_resend()
