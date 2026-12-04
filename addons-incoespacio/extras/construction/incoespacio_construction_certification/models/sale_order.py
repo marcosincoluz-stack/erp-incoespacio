@@ -198,6 +198,7 @@ class SaleOrder(models.Model):
             )
 
     def _ensure_project(self):
+        Project = self.env["project.project"].sudo()  # el jefe no crea proyectos
         for order in self:
             if order.project_id:
                 continue
@@ -206,13 +207,12 @@ class SaleOrder(models.Model):
                 if order.partner_id
                 else order.name
             )
-            order.project_id = self.env["project.project"].create(
+            order.project_id = Project.create(
                 {
                     "name": name,
                     "partner_id": order.partner_id.id,
                     "company_id": order.company_id.id,
-                    # Quien confirma el presupuesto es el jefe de obra.
-                    "user_id": self.env.user.id,
+                    "user_id": self.env.user.id,  # quien confirma: el jefe
                 }
             )
         return self.project_id
