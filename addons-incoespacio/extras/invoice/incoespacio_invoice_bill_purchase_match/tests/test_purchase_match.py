@@ -63,6 +63,8 @@ class TestPurchaseMatch(TransactionCase):
         )
         # Certifica desde Ventas y ve todas las obras, también las de otros.
         self.assertTrue(self.jefe.has_group("sales_team.group_sale_salesman_all_leads"))
+        # Hace el presupuesto BC3 de sus obras y lo sube él.
+        self.assertTrue(self.jefe.has_group("bc3_importer.group_bc3_user"))
         other = new_test_user(self.env, login="otro_jefe", groups=SITE_MANAGER)
         order3, _purchase3 = make_obra(self.env, other, self.painter)
         orders = self.order1 | order3
