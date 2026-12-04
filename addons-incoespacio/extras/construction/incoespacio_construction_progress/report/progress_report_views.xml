@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_progress_report_graph" model="ir.ui.view">
+        <field name="name">construction.progress.report.graph</field>
+        <field name="model">construction.progress.report</field>
+        <field name="arch" type="xml">
+            <graph string="Evolución de obra" type="line" cumulated="1" sample="1">
+                <field name="date" interval="month" />
+                <field name="kind" />
+                <field name="amount" type="measure" />
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_progress_report_pivot" model="ir.ui.view">
+        <field name="name">construction.progress.report.pivot</field>
+        <field name="model">construction.progress.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Evolución de obra">
+                <field name="date" interval="month" type="row" />
+                <field name="kind" type="col" />
+                <field name="amount" type="measure" />
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_progress_report_tree" model="ir.ui.view">
+        <field name="name">construction.progress.report.tree</field>
+        <field name="model">construction.progress.report</field>
+        <field name="arch" type="xml">
+            <tree string="Evolución de obra">
+                <field name="date" />
+                <field name="kind" />
+                <field name="partner_id" />
+                <field name="amount" sum="Total" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_progress_report_search" model="ir.ui.view">
+        <field name="name">construction.progress.report.search</field>
+        <field name="model">construction.progress.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id" />
+                <field name="project_id" />
+                <filter name="measured" string="Medido" domain="[('kind', '=', 'measured')]" />
+                <filter name="invoiced" string="Facturado" domain="[('kind', '=', 'invoiced')]" />
+                <filter name="certified" string="Certificado" domain="[('kind', '=', 'certified')]" />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_kind" string="Concepto" context="{'group_by': 'kind'}" />
+                    <filter name="group_partner" string="Proveedor" context="{'group_by': 'partner_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_progress_report" model="ir.actions.act_window">
+        <field name="name">Evolución de obra</field>
+        <field name="res_model">construction.progress.report</field>
+        <field name="view_mode">graph,pivot,tree</field>
+        <field name="context">{'group_by': ['date:month', 'kind']}</field>
+    </record>
+</odoo>

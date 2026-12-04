@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="rule_measurer_progress" model="ir.rule">
+        <field name="name">Evolución de obra: mis obras</field>
+        <field name="model_id" ref="model_construction_progress_report" />
+        <field name="groups" eval="[(4, ref('incoespacio_construction_purchase_measure.group_purchase_measurer'))]" />
+        <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+    </record>
+    <!-- Las reglas de grupo se suman: compras y facturación ven todas. -->
+    <record id="rule_all_progress" model="ir.rule">
+        <field name="name">Evolución de obra: todas (compras y facturación)</field>
+        <field name="model_id" ref="model_construction_progress_report" />
+        <field
+      name="groups"
+      eval="[(4, ref('purchase.group_purchase_user')), (4, ref('incoespacio_security.group_invoice_validator'))]"
+    />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>
