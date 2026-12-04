@@ -181,6 +181,17 @@
             <field name="partner_ref" position="after">
                 <field name="valuation_email" widget="email" placeholder="El de la ficha del proveedor" />
             </field>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+          name="action_open_valuations"
+          type="object"
+          class="oe_stat_button"
+          icon="fa-list-alt"
+          invisible="not valuation_count"
+        >
+                    <field name="valuation_count" widget="statinfo" string="Relaciones valoradas" />
+                </button>
+            </xpath>
         </field>
     </record>
 </odoo>

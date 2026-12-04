@@ -38,6 +38,22 @@ class PurchaseOrder(models.Model):
         help="Si el proveedor quiere las relaciones de esta obra en otro correo: "
         "se le envían a este y, además, al de su ficha.",
     )
+    valuation_ids = fields.One2many(
+        "construction.purchase.valuation", "purchase_id", string="Relaciones valoradas"
+    )
+    valuation_count = fields.Integer(compute="_compute_valuation_count")
+
+    def _compute_valuation_count(self):
+        for order in self:
+            order.valuation_count = len(order.valuation_ids)
+
+    def action_open_valuations(self):
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "incoespacio_construction_purchase_valuation.action_valuation"
+        )
+        action.update(domain=[("purchase_id", "=", self.id)], context={"create": 0})
+        return action
 
     @api.constrains("valuation_email")
     def _check_valuation_email(self):

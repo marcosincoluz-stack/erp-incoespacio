@@ -56,6 +56,9 @@ class TestValuation(TransactionCase):
         self._measure(450)
         new = self._drafts()
         self.assertNotEqual(new, valuation)
+        self.assertEqual(self.purchase.valuation_count, 2)  # botón de la compra
+        action = self.purchase.with_user(self.jefe).action_open_valuations()
+        self.assertEqual(self.Valuation.search(action["domain"]), valuation | new)
         self.assertEqual(
             (new.line_ids.qty_previous, new.line_ids.qty_period), (300, 150)
         )
