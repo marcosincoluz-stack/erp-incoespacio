@@ -80,6 +80,24 @@ class TestPurchaseMeasure(TransactionCase):
         )
         self.assertEqual(found, self.line)
 
+    def test_jefe_confirms_his_obra_and_creates_its_purchases(self):
+        jefe = new_test_user(
+            self.env,
+            login="jefe_compra",
+            groups=MEASURER + ",sales_team.group_sale_salesman_all_leads",
+        )
+        order, _purchase = make_obra(self.env, jefe, self.painter)
+        draft = order.copy()
+        draft.order_line.supply_partner_id = self.painter
+        draft.with_user(jefe).action_confirm()
+        self.assertEqual(draft.project_id.user_id, jefe)
+        draft.with_user(jefe).action_create_supply_purchases()
+        purchase = draft.sudo()._supply_purchases()
+        self.assertEqual(purchase.state, "purchase")  # ya confirmada
+        self.assertEqual(purchase.with_user(jefe).read(["name"])[0]["id"], purchase.id)
+        with self.assertRaises(AccessError):  # en obra ajena no
+            order.with_user(self.jefe).action_create_supply_purchases()
+
     def test_only_confirmed_purchases_and_no_less_than_invoiced(self):
         _order, draft = make_obra(
             self.env, self.jefe, self.painter, confirm_purchase=False
