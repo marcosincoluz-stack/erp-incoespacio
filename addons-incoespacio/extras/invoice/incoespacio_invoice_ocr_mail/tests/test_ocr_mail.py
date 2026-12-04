@@ -98,6 +98,16 @@ class TestOcrMail(TransactionCase):
         self.assertEqual(set(moves.mapped("ocr_status")), {"pending"})
         self.assertTrue(all(moves.mapped("ocr_from_mail")))
 
+    def test_pdf_odoo_cannot_open_is_still_queued(self):
+        """Un PDF que el lector de Odoo no abre (mal formado, de algunos
+        programas de facturación) se quedaba «sin PDF válido» sin pasar por
+        la IA, que sí lo lee: el botón manual funcionaba y el correo no."""
+        broken = b"%PDF-1.4 1 0 obj << >>"  # sin xref ni trailer
+        move = self._incoming(self._raw([("factura.pdf", broken)]))
+        self.assertEqual(move.ocr_status, "pending")
+        self.assertFalse(move.ocr_review_reason)
+        self.assertIn("factura.pdf", move._ocr_attachments().mapped("name"))
+
     def test_mail_without_attachment_goes_to_review(self):
         moves = self._incoming(self._raw([]))
         self.assertEqual(len(moves), 1)

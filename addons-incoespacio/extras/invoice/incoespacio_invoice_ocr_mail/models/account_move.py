@@ -83,6 +83,7 @@ class AccountMove(models.Model):
                         {
                             "ocr_from_mail": True,
                             "ocr_status": "error",
+                            "ocr_review_reason": False,
                             "ocr_error_message": _(
                                 "No se pudo encolar el PDF del correo."
                             ),
@@ -126,6 +127,14 @@ class AccountMove(models.Model):
         self._trigger_ocr_cron()
         return True
 
+    def _check_and_decode_attachment(self, attachments):
+        res = super()._check_and_decode_attachment(attachments)
+        # Un PDF que el lector de Odoo no abre no pasa por el decoder: a la IA.
+        pdfs = attachments.exists().filtered(lambda a: a.name.lower().endswith(".pdf"))
+        if self.ocr_review_reason == "no_attachment" and pdfs:
+            self._ocr_mail_take_pdf({"attachment": pdfs[0]})
+        return res
+
     def _ocr_mail_duplicate_move(self, attachment):
         checksum = attachment.checksum if attachment else False
         if not checksum:
@@ -168,11 +177,9 @@ class AccountMove(models.Model):
             return False
         emisor = self._clean_vat((data.get("emisor") or {}).get("cif"))
         receptor = self._clean_vat((data.get("receptor") or {}).get("cif"))
-        emisor_is_us = bool(emisor) and emisor == company_vat
-        receptor_is_us = bool(receptor) and receptor == company_vat
-        if emisor_is_us and not receptor_is_us:
+        if emisor == company_vat != receptor:
             return "out"
-        if receptor_is_us and not emisor_is_us:
+        if receptor == company_vat != emisor:
             return "in"
         return False
 
@@ -201,12 +208,7 @@ class AccountMove(models.Model):
         if self.ocr_from_mail and not force:
             kind = self._ocr_mail_kind(data)
             if not kind:
-                self.write(
-                    {
-                        "ocr_status": "review",
-                        "ocr_review_reason": "unknown_type",
-                    }
-                )
+                self.write(dict(ocr_status="review", ocr_review_reason="unknown_type"))
                 self.message_post(
                     body=self._ocr_mail_unknown_note(data),
                     subtype_xmlid="mail.mt_note",
