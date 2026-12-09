@@ -39,15 +39,10 @@ class AccountMove(models.Model):
                         "ocr_error_message": False,
                     }
                 )
-                title = details.get("title", "Discrepancia de Empresa")
-                msg = details.get("msg", "")
                 body = Markup(
-                    "<div class='alert alert-warning'>"
-                    "<b>%s:</b> %s<br/>"
-                    "<b>Cómo resolverlo:</b> Cambia de empresa en el selector superior de Odoo antes de registrar esta factura. "
-                    'Si deseas procesarla en esta empresa de todos modos, pulsa el botón <b>"Forzar procesado de todos modos"</b>.'
-                    "</div>"
-                ) % (title, msg)
+                    "<div class='alert alert-warning'><b>%s:</b> %s<br/>"
+                    "<b>Cómo resolverlo:</b> %s</div>"
+                ) % (details["title"], details["msg"], details["hint"])
                 self.message_post(body=body, subtype_xmlid="mail.mt_note")
                 return False
 

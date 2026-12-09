@@ -170,3 +170,53 @@ class TestPendingBills(TransactionCase):
         self.assertEqual(cert.pending_bill_count, 1)
         self.assertAlmostEqual(cert.pending_bill_amount, 100.0)
         self.assertIn(bill, cert.pending_bill_ids)
+
+    def _partida_bill(self, amount, invoice_date, partida):
+        bill = self._bill(amount, invoice_date)
+        bill.button_draft()
+        bill.invoice_line_ids.construction_line_id = partida
+        bill.action_post()
+        return bill
+
+    def _full_cert(self):
+        cert = self._cert()
+        for line in cert.line_ids.filtered(lambda l: not l.display_type):
+            line.qty_origin = line.qty_budget
+        cert.action_confirm()
+        return cert
+
+    def test_full_obra_bills_after_cert_not_pending(self):
+        # Obra certificada al 100 % y después se suben las facturas.
+        full = self._full_cert()
+        partida = self.order.order_line.filtered(lambda l: not l.display_type)[:1]
+        bill = self._partida_bill(80, full.date, partida)
+        no_partida = self._partida_bill(30, full.date, False)
+        new = self._cert()
+        self.assertEqual(bill.certification_id, full)
+        self.assertFalse(no_partida.certification_id)
+        self.assertNotIn(bill, new.pending_bill_ids)
+        self.assertIn(no_partida, new.pending_bill_ids)
+        self.assertTrue(new.order_fully_certified)
+        self.assertIn(bill.name, full.message_ids[:1].body)
+
+    def test_late_bill_assigned_by_button(self):
+        cert = self._cert()
+        line = cert.line_ids.filtered(lambda l: not l.display_type)[:1]
+        line.qty_origin = 1
+        cert.date = cert.date - timedelta(days=10)
+        cert.action_confirm()
+        # Llega tarde con fecha anterior a la certificación y partida a medias.
+        late = self._bill(50, cert.date - timedelta(days=2))
+        current = self._bill(20, cert.date + timedelta(days=1))
+        new = self._cert()
+        self.assertFalse(late.certification_id)
+        self.assertFalse(new.order_fully_certified)
+        self.assertEqual(new.coverable_bill_count, 1)
+        self.assertEqual(new.last_confirmed_cert_id, cert)
+        new.action_cover_bills()
+        self.assertEqual(late.certification_id, cert)
+        self.assertFalse(current.certification_id)
+        self.assertEqual(new.pending_bill_ids, current)
+        # Volver la certificación a borrador las suelta otra vez.
+        cert.action_draft()
+        self.assertFalse(late.certification_id)
