@@ -19,16 +19,18 @@ class SaleOrder(models.Model):
 
     @api.onchange("client_share_ids", "partner_id")
     def _onchange_client_share_ids(self):
-        """Al añadir otro cliente, el principal entra solo con el % que falta."""
-        shares = self.client_share_ids
-        if not shares or not self.partner_id or self.partner_id in shares.partner_id:
+        """El cliente principal se queda siempre con el % que falta."""
+        shares, partner = self.client_share_ids, self.partner_id
+        principal = shares.filtered(lambda s: s.partner_id == partner)[:1]
+        others = shares - principal
+        if not others or not partner:
             return
-        rest = max(100.0 - sum(shares.mapped("percent")), 0.0)
-        self.client_share_ids = [
-            Command.create(
-                {"partner_id": self.partner_id.id, "percent": rest, "sequence": 0}
-            )
-        ]
+        rest = round(max(100.0 - sum(others.mapped("percent")), 0.0), 2)
+        if principal:
+            principal.percent = rest
+        else:
+            vals = {"partner_id": partner.id, "percent": rest, "sequence": 0}
+            self.client_share_ids = [Command.create(vals)]
 
     def action_split_equally(self):
         for order in self:
