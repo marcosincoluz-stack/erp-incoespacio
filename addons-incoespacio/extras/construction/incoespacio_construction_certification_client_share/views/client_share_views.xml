@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+
+    <record id="view_order_form_client_share" model="ir.ui.view">
+        <field name="name">sale.order.form.client.share</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='order_lines']" position="after">
+                <page string="Clientes de la obra" name="client_shares">
+                    <div class="text-muted mb-2">
+                        Vacío: la obra es solo del cliente principal. Con dos o más clientes,
+                        cada certificación se factura y se imprime por separado a su %.
+                    </div>
+                    <field name="client_share_ids">
+                        <tree editable="bottom">
+                            <field name="sequence" widget="handle" />
+                            <field name="partner_id" />
+                            <field name="percent" sum="Total" />
+                            <field name="currency_id" column_invisible="1" />
+                            <button
+                name="action_print_pdf"
+                type="object"
+                icon="fa-file-pdf-o"
+                title="PDF de este cliente"
+                invisible="not id"
+              />
+                        </tree>
+                    </field>
+                    <button
+            name="action_split_equally"
+            string="Repartir a partes iguales"
+            type="object"
+            class="btn-secondary"
+            invisible="not client_share_ids"
+          />
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_certification_form_client_share" model="ir.ui.view">
+        <field name="name">construction.certification.form.client.share</field>
+        <field name="model">construction.certification</field>
+        <field name="inherit_id" ref="incoespacio_construction_certification.view_construction_certification_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_invoice']" position="attributes">
+                <attribute name="invisible">not invoice_id or share_invoice_count &gt; 1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+          name="action_view_invoice"
+          type="object"
+          class="oe_stat_button"
+          icon="fa-pencil-square-o"
+          invisible="share_invoice_count &lt; 2"
+        >
+                    <field name="share_invoice_count" widget="statinfo" string="Facturas" />
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='lines']" position="after">
+                <page string="Reparto entre clientes" name="client_shares">
+                    <div class="text-muted mb-2">
+                        Se copia del presupuesto al crear la certificación. Se puede cambiar hasta facturar.
+                    </div>
+                    <field name="share_ids" readonly="state not in ('draft', 'confirmed')">
+                        <tree editable="bottom">
+                            <field name="sequence" widget="handle" />
+                            <field name="partner_id" />
+                            <field name="percent" sum="Total" />
+                            <field name="currency_id" column_invisible="1" />
+                            <field name="amount_untaxed" sum="Total" />
+                            <field name="amount_retention" sum="Total" optional="show" />
+                            <field name="amount_tax" sum="Total" optional="show" />
+                            <field name="amount_total" sum="Total" />
+                            <field name="invoice_id" />
+                            <button
+                name="action_print_pdf"
+                type="object"
+                icon="fa-file-pdf-o"
+                title="PDF de este cliente"
+                invisible="not id"
+              />
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
