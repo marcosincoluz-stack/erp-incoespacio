@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+
+    <!-- Cuadro "Corresponde a X (50 %)". Espera share, share_amounts y currency. -->
+    <template id="share_amount_block">
+        <div class="clearfix" style="clear: both; padding-top: 8px; page-break-inside: avoid;">
+            <table class="incoespacio-totals-table inco-share-totals" style="float: right; width: 48%;">
+                <tr>
+                    <td colspan="2" style="text-align: left; font-weight: 700; color: #0f172a;">
+                        Corresponde a <t t-out="share.partner_id.name" /> —
+                        <span style="white-space: nowrap;"><t t-out="'%g' % share.percent" /> %</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Base imponible</td>
+                    <td class="text-end"><span
+              t-out="share_amounts['base']"
+              t-options='{"widget": "monetary", "display_currency": currency}'
+            /></td>
+                </tr>
+                <tr t-if="share_amounts.get('retention')">
+                    <td>Retención de garantía</td>
+                    <td class="text-end">- <span
+              t-out="share_amounts['retention']"
+              t-options='{"widget": "monetary", "display_currency": currency}'
+            /></td>
+                </tr>
+                <tr>
+                    <td>IVA</td>
+                    <td class="text-end"><span
+              t-out="share_amounts['tax']"
+              t-options='{"widget": "monetary", "display_currency": currency}'
+            /></td>
+                </tr>
+                <tr class="o_total">
+                    <td>Total</td>
+                    <td class="text-end"><span
+              t-out="share_amounts['total']"
+              t-options='{"widget": "monetary", "display_currency": currency}'
+            /></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <!-- ============ Certificación ============ -->
+    <template
+    id="report_certification_client_share"
+    inherit_id="incoespacio_construction_certification.report_certification_document"
+    priority="40"
+  >
+        <xpath expr="//t[@t-call='incoespacio_reports.external_layout_incoespacio']" position="replace">
+            <t t-foreach="o._report_shares()" t-as="share">
+                <t t-set="client" t-value="share.partner_id if share else o.partner_id" />
+                <t>$0</t>
+            </t>
+        </xpath>
+        <xpath expr="//td[div[hasclass('inco-card-title')][text()='CLIENTE']]" position="replace">
+            <td class="inco-card" style="width: 50%; vertical-align: top;">
+                <div class="inco-card-title">CLIENTE</div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a; margin-bottom: 3px;">
+                    <span t-field="client.name" />
+                </div>
+                <div t-if="client.vat" style="color: #475569;">
+                    <strong>CIF/NIF:</strong> <span t-field="client.vat" />
+                </div>
+                <div t-if="share" style="color: #475569;">
+                    <strong>Participación:</strong> <t t-out="'%g' % share.percent" /> %
+                </div>
+            </td>
+        </xpath>
+        <xpath expr="//table[hasclass('inco-cert-totals')]" position="after">
+            <t t-if="share">
+                <t t-set="part" t-value="o._split_by_share().get(share, {})" />
+                <t
+          t-set="share_amounts"
+          t-value="{'base': part.get('untaxed', 0.0), 'retention': part.get('retention', 0.0), 'tax': part.get('tax', 0.0), 'total': part.get('total', 0.0)}"
+        />
+                <t t-set="currency" t-value="o.currency_id" />
+                <t t-call="incoespacio_construction_certification_client_share.share_amount_block" />
+            </t>
+        </xpath>
+        <xpath expr="//strong[text()='El promotor']/following-sibling::span[1]" position="replace">
+            <span t-field="client.name" />
+        </xpath>
+    </template>
+
+    <!-- ============ Presupuesto estándar ============ -->
+    <!-- sale.report_saleorder llama a report_saleorder_raw: basta con este -->
+    <template id="report_saleorder_raw_client_share" inherit_id="sale.report_saleorder_raw" priority="40">
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+            <t t-foreach="doc._report_shares()" t-as="share">$0</t>
+        </xpath>
+    </template>
+
+    <template id="report_saleorder_document_client_share" inherit_id="sale.report_saleorder_document" priority="40">
+        <xpath expr="//table[hasclass('incoespacio-totals-table')]/.." position="after">
+            <t t-if="share">
+                <t t-set="share_amounts" t-value="share._report_amounts(doc.amount_untaxed, doc.amount_tax)" />
+                <t t-set="currency" t-value="doc.currency_id" />
+                <t t-call="incoespacio_construction_certification_client_share.share_amount_block" />
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Tarjeta de cliente compartida por los dos PDFs de presupuesto -->
+    <template id="sale_address_cards_client_share" inherit_id="incoespacio_reports.sale_address_cards">
+        <xpath expr="//td[hasclass('inco-card')][1]" position="replace">
+            <t t-set="client" t-value="share.partner_id if share else doc.partner_id" />
+            <td class="inco-card" style="width: 50%; vertical-align: top;">
+                <div class="inco-card-title">DATOS DEL CLIENTE</div>
+                <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a; margin-bottom: 3px;">
+                    <span t-field="client.name" />
+                </div>
+                <div t-if="client.vat" style="color: #475569;">
+                    <strong>NIF/CIF:</strong> <span t-field="client.vat" />
+                </div>
+                <div t-if="client.street" style="color: #334155;">
+                    <span t-field="client.street" />
+                </div>
+                <div t-if="client.street2" style="color: #334155;">
+                    <span t-field="client.street2" />
+                </div>
+                <div style="color: #334155;">
+                    <span t-if="client.zip" t-field="client.zip" />
+                    <span t-if="client.city"> <span t-field="client.city" /></span>
+                    <span t-if="client.state_id"> (<span t-out="client.state_id.name" />)</span>
+                </div>
+                <div t-if="client.country_id" style="color: #334155;">
+                    <span t-field="client.country_id" />
+                </div>
+                <div t-if="client.phone" style="color: #475569; margin-top: 3px;">
+                    <strong>Tel:</strong> <span t-field="client.phone" />
+                </div>
+                <div t-if="share" style="color: #475569; margin-top: 3px;">
+                    <strong>Participación:</strong> <t t-out="'%g' % share.percent" /> % de la obra
+                </div>
+            </td>
+        </xpath>
+    </template>
+
+    <!-- ============ Presupuesto personalizado ============ -->
+    <template
+    id="report_saleorder_custom_client_share"
+    inherit_id="incoespacio_construction_print_layout.report_saleorder_custom"
+    priority="40"
+  >
+        <xpath expr="//t[@t-call='incoespacio_reports.external_layout_incoespacio']" position="replace">
+            <t t-foreach="doc._report_shares()" t-as="share">$0</t>
+        </xpath>
+        <xpath expr="//div[hasclass('inco-cover-client')]" position="replace">
+            <div t-if="share" class="inco-cover-client">
+                <div class="inco-cover-client-label">CLIENTE</div>
+                <div t-field="share.partner_id.name" />
+                <div><t t-out="'%g' % share.percent" /> % de la obra</div>
+            </div>
+            <div t-elif="doc.project_id and doc.project_id.name != doc.partner_id.name" class="inco-cover-client">
+                <div class="inco-cover-client-label">CLIENTE</div>
+                <div t-field="doc.partner_id.name" />
+            </div>
+        </xpath>
+        <xpath expr="//p[hasclass('inco-amount-words')]" position="before">
+            <t t-if="share and doc.print_prices">
+                <t t-set="share_totals" t-value="doc._get_print_totals(chapters) if doc.print_gg_bi else False" />
+                <t
+          t-set="share_amounts"
+          t-value="share._report_amounts(share_totals['contract'], share_totals['tax']) if share_totals else share._report_amounts(doc.amount_untaxed, doc.amount_tax)"
+        />
+                <t t-set="currency" t-value="doc.currency_id" />
+                <t t-call="incoespacio_construction_certification_client_share.share_amount_block" />
+            </t>
+        </xpath>
+    </template>
+
+</odoo>
