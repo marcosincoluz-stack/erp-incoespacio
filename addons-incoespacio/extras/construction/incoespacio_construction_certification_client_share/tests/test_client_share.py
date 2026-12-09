@@ -1,5 +1,6 @@
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
+from odoo.tests import Form
 from odoo.tests.common import TransactionCase
 
 
@@ -83,6 +84,19 @@ class TestClientShare(TransactionCase):
             self._shares((self.bea, 50), (self.carla, 50))
         with self.assertRaises(ValidationError):
             self._shares((self.ana, 50), (self.ana, 50))
+
+    def test_principal_takes_the_rest_in_form(self):
+        """Añadir otro cliente sin % y luego ponérselo: el principal se ajusta solo."""
+        order = self.env["sale.order"].create({"partner_id": self.ana.id})
+        form = Form(order)
+        with form.client_share_ids.new() as row:
+            row.partner_id = self.bea
+        with form.client_share_ids.edit(0) as row:
+            self.assertEqual(row.partner_id, self.bea)
+            row.percent = 40
+        form.save()
+        by_partner = {s.partner_id: s.percent for s in order.client_share_ids}
+        self.assertEqual(by_partner, {self.ana: 60.0, self.bea: 40.0})
 
     def test_split_equally(self):
         self._shares((self.ana, 10), (self.bea, 10), (self.carla, 80))

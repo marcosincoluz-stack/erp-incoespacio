@@ -9,8 +9,9 @@
             <xpath expr="//page[@name='order_lines']" position="after">
                 <page string="Clientes de la obra" name="client_shares">
                     <div class="text-muted mb-2">
-                        Vacío: la obra es solo del cliente principal. Con dos o más clientes,
-                        cada certificación se factura y se imprime por separado a su %.
+                        Vacío: la obra es solo del cliente principal. Añade los demás clientes con su %:
+                        el cliente principal se queda solo con lo que falta hasta 100. Con dos o más
+                        clientes, cada certificación se factura y se imprime por separado a su %.
                     </div>
                     <field name="client_share_ids">
                         <tree editable="bottom">
