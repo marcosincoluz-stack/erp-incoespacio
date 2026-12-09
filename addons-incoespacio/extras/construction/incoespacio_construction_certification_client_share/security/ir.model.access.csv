@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_construction_client_share_user,construction.client.share.user,model_construction_client_share,sales_team.group_sale_salesman,1,1,1,1
+access_construction_certification_share_user,construction.certification.share.user,model_construction_certification_share,sales_team.group_sale_salesman,1,1,1,1
