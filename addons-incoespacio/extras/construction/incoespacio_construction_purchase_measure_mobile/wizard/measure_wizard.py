@@ -27,8 +27,12 @@ class MeasureWizard(models.TransientModel):
     photo_name = fields.Char()
 
     @api.model
-    def _for_project(self, project):
-        plines = project._measure_open_lines().with_env(self.env)
+    def _for_project(self, project, finished=False):
+        """finished: también lo terminado este mes, para poder corregirlo."""
+        plines = project._measure_open_lines()
+        if finished:
+            plines |= project._measure_finished_lines()
+        plines = plines.with_env(self.env)
         plines = plines.sorted(lambda l: (l.partner_id.name or "", l.sequence, l.id))
         return self.create(
             {
@@ -163,15 +167,19 @@ class MeasureWizardLine(models.TransientModel):
     product_qty = fields.Float(
         related="purchase_line_id.product_qty", string="Contratado"
     )
-    qty_invoiced = fields.Float(
-        related="purchase_line_id.qty_invoiced", string="Facturado"
-    )
+    qty_invoiced = fields.Float(string="Facturado", compute="_compute_qty_invoiced")
     qty_previous = fields.Float(string="Llevabas", readonly=True)
     qty_origin = fields.Float(
         string="Medido a origen", digits="Product Unit of Measure"
     )
     over_contract = fields.Boolean(compute="_compute_warning")
     warning = fields.Char(string="Aviso", compute="_compute_warning")
+
+    @api.depends("purchase_line_id")
+    def _compute_qty_invoiced(self):
+        for line in self:
+            pline = line.purchase_line_id
+            line.qty_invoiced = pline._qty_billed() if pline else 0.0
 
     @api.depends("qty_origin", "qty_previous", "product_qty", "qty_invoiced")
     def _compute_warning(self):

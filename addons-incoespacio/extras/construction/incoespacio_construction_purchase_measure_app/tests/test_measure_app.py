@@ -48,6 +48,15 @@ class TestMeasureApp(TransactionCase):
         self.assertEqual((line["contracted"], line["previous"]), (850, 0))
         self.assertFalse(data["groups"][0]["done"])
 
+    def test_finished_this_month_stays_to_fix_it(self):
+        self._save(850)  # todo lo contratado: «Terminada»
+        group = self.Project.measure_app_lines(self.project.id)["groups"][0]
+        line = group["lines"][0]
+        self.assertTrue(line["finished"])
+        self.assertEqual(group["done_count"], 1)
+        self._save(800, note="Se marcó terminada sin estarlo")
+        self.assertEqual(self.purchase.order_line.qty_received, 800)
+
     def test_save_measures_only_what_changed_and_sends(self):
         result = self._save(300)
         self.assertEqual(self.purchase.order_line.qty_received, 300)
@@ -59,7 +68,11 @@ class TestMeasureApp(TransactionCase):
 
     def test_rules_still_apply(self):
         self._save(300)
-        self.purchase.action_create_invoice()
+        action = self.purchase.action_create_invoice()
+        bill = self.env["account.move"].browse(action["res_id"])
+        self._save(250)  # un borrador aún no es facturado
+        bill.write({"invoice_date": "2026-01-31"})
+        bill.action_post()
         with self.assertRaises(UserError):
             self._save(200)  # menos de lo facturado, sin nota
         self._save(200, note="Se midió de más")

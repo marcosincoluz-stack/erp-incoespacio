@@ -71,6 +71,23 @@ class PurchaseOrder(models.Model):
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
+    def _qty_billed(self):
+        """También lo cobrado por relación valorada (factura de una sola línea
+        sin enlazar a la compra): a origen de la última, lo que sea mayor.
+        sudo: solo se lee una cantidad."""
+        valued = (
+            self.env["construction.purchase.valuation.line"]
+            .sudo()
+            .search(
+                [
+                    ("purchase_line_id", "=", self.id),
+                    ("valuation_id.state", "=", "invoiced"),
+                ]
+            )
+            .mapped("qty_origin")
+        )
+        return max([super()._qty_billed()] + valued)
+
     def action_send_valuations(self):
         """Desde la pantalla de mediciones: enviar las relaciones por enviar
         de las compras seleccionadas."""

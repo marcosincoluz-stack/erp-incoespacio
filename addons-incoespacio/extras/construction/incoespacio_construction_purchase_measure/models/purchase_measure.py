@@ -110,9 +110,9 @@ class PurchaseOrderLineMeasure(models.Model):
         rounding = self.product_uom.rounding or 0.0001
         if float_compare(qty_origin, 0.0, precision_rounding=rounding) < 0:
             raise UserError(_("Lo medido no puede ser negativo."))
+        billed = self._qty_billed()
         if (
-            float_compare(qty_origin, self.qty_invoiced, precision_rounding=rounding)
-            < 0
+            float_compare(qty_origin, billed, precision_rounding=rounding) < 0
             and not note
         ):
             raise UserError(
@@ -120,5 +120,5 @@ class PurchaseOrderLineMeasure(models.Model):
                     "«%s»: el proveedor ya ha facturado %s y estás midiendo %s. "
                     "Si es correcto, apunta la medición con una nota explicándolo."
                 )
-                % (self.name, self.qty_invoiced, qty_origin)
+                % (self.name, billed, qty_origin)
             )

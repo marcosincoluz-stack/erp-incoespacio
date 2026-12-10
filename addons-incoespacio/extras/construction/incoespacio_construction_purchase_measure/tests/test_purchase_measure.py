@@ -105,8 +105,14 @@ class TestPurchaseMeasure(TransactionCase):
         with self.assertRaises(UserError):
             draft.order_line.with_user(self.jefe).measure_qty_origin = 10
         self.line.measure_qty_origin = 300
-        self.purchase.action_create_invoice()
+        action = self.purchase.action_create_invoice()
+        bill = self.env["account.move"].browse(action["res_id"])
         self.assertEqual(self.line.qty_invoiced, 300)
+        # Un borrador todavía no es facturado: se puede medir menos.
+        self.assertEqual(self.line._qty_billed(), 0)
+        bill.invoice_date = "2026-01-31"
+        bill.action_post()
+        self.assertEqual(self.line._qty_billed(), 300)
         with self.assertRaises(UserError):
             self.line.measure_qty_origin = 200
         self.env["construction.purchase.measure"].create(

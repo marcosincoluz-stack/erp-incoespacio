@@ -55,6 +55,21 @@ class PurchaseOrderLine(models.Model):
             if float_compare(qty_origin, line.qty_received, 6):
                 Measure.create({"purchase_line_id": line.id, "qty_origin": qty_origin})
 
+    def _qty_billed(self):
+        """Lo que el proveedor ya ha facturado de esta partida: solo facturas
+        publicadas. Un borrador o una rechazada todavía no cuentan (el
+        qty_invoiced de Odoo sí los suma). sudo: el jefe de obra no lee
+        contabilidad y aquí solo se suma una cantidad."""
+        self.ensure_one()
+        qty = 0.0
+        for aml in self.sudo().invoice_lines:
+            if aml.parent_state == "posted":
+                sign = -1 if aml.move_id.move_type == "in_refund" else 1
+                qty += sign * aml.product_uom_id._compute_quantity(
+                    aml.quantity, self.product_uom
+                )
+        return qty
+
     @api.depends("measure_ids.date")
     def _compute_measure_last(self):
         for line in self:
@@ -71,3 +86,19 @@ class PurchaseOrderLine(models.Model):
             "context": {"default_purchase_line_id": self.id},
             "target": "new",
         }
+
+
+class PurchaseOrder(models.Model):
+    _inherit = "purchase.order"
+
+    @api.model
+    def _get_view(self, view_id=None, view_type="form", **options):
+        """Quien solo mide ve la compra, pero no sus botones (enviar, crear
+        factura, cancelar, bloquear): no puede usarlos. Se marca con groups
+        antes de la caché de vistas, que es la misma para todos los grupos."""
+        arch, view = super()._get_view(view_id, view_type, **options)
+        if view_type == "form":
+            for button in arch.xpath("//header/button"):
+                if button.get("groups", "base.group_user") == "base.group_user":
+                    button.set("groups", PURCHASER)
+        return arch, view

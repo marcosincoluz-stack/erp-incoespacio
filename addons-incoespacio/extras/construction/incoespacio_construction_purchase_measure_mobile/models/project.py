@@ -39,6 +39,25 @@ class Project(models.Model):
             .filtered(lambda l: l.qty_received < l.product_qty)
         )
 
+    def _measure_finished_lines(self, start=None):
+        """Partidas terminadas en este periodo. sudo, como _measure_open_lines:
+        solo se pintan; lo que se mide pasa por los permisos del jefe."""
+        if start is None:
+            start = _period_start(self.env["assistant.alert"]._madrid_today())
+        return (
+            self.env["purchase.order.line"]
+            .sudo()
+            .search(
+                [
+                    ("order_id.project_id", "in", self.ids),
+                    ("order_id.state", "in", ("purchase", "done")),
+                    ("display_type", "=", False),
+                    ("measure_last_date", ">=", start),
+                ]
+            )
+            .filtered(lambda l: l.qty_received >= l.product_qty)
+        )
+
     def _compute_measure_status(self):
         start = _period_start(self.env["assistant.alert"]._madrid_today())
         lines = self._measure_open_lines()

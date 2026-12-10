@@ -19,7 +19,7 @@ class TestProgress(TransactionCase):
         cls.line = cls.purchase.order_line.filtered(lambda l: not l.display_type)
         cls.price = cls.line.price_unit
 
-    def _bill(self, qty):
+    def _bill(self, qty, post=True):
         bill = self.env["account.move"].create(
             {
                 "move_type": "in_invoice",
@@ -41,7 +41,8 @@ class TestProgress(TransactionCase):
                 ],
             }
         )
-        bill.action_post()
+        if post:
+            bill.action_post()
         return bill
 
     def _row(self, user=None):
@@ -66,7 +67,9 @@ class TestProgress(TransactionCase):
         self.assertAlmostEqual(row.progress_cert_pct, 30.0)
         self.assertFalse(row.progress_alert)
 
-        self._bill(300)
+        draft = self._bill(300, post=False)  # un borrador no es facturado
+        self.assertAlmostEqual(self._row().progress_invoiced_pct, 0.0)
+        draft.action_post()
         self.assertAlmostEqual(self._row().progress_invoiced_pct, 30.0)
         self._bill(50)  # factura más de lo medido
         self.assertEqual(self._row().progress_alert, "over_invoiced")

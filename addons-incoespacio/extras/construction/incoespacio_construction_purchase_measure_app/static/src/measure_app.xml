@@ -88,6 +88,9 @@
                             <span t-elif="group.done" class="badge rounded-pill text-bg-success">
                                 <i class="fa fa-check" /> Medido
                             </span>
+                            <span t-elif="group.done_count" class="badge rounded-pill text-bg-warning">
+                                <t t-esc="group.done_count" /> de <t t-esc="group.lines.length" /> medidas
+                            </span>
                             <span t-else="" class="badge rounded-pill text-bg-light">Sin tocar</span>
                         </button>
                         <ul t-if="state.open[group.id]" class="list-group list-group-flush">
@@ -97,11 +100,14 @@
                   class="list-group-item bg-100 small text-uppercase text-muted"
                   t-esc="line.chapter"
                 />
-                                <li t-attf-class="list-group-item {{ changed(line) ? 'list-group-item-info' : '' }}">
+                                <li
+                  t-attf-class="list-group-item {{ changed(line) ? 'list-group-item-info' : (line.finished ? 'bg-light' : '') }}"
+                >
                                     <div class="fw-bold" t-esc="line.name" />
                                     <div class="small text-muted">
                                         Contratado <t t-esc="num(line.contracted)" /> <t t-esc="line.uom" />
                                         · Llevabas <t t-esc="num(line.previous)" />
+                                        <t t-if="line.finished"> · <i class="fa fa-check" /> Terminada este mes</t>
                                     </div>
                                     <div class="d-flex align-items-center gap-2 my-2">
                                         <input

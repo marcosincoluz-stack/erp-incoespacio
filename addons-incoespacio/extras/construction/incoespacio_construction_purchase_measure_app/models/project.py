@@ -53,8 +53,11 @@ class Project(models.Model):
         project = self.browse(project_id)
         project._measure_app_check()
         start = _period_start(self.env["assistant.alert"]._madrid_today())
-        plines = project._measure_open_lines().sorted(
-            lambda l: (l.partner_id.name or "", l.sequence, l.id)
+        # Las terminadas este periodo siguen, al final, para poder corregir
+        # un «Terminada» puesto por error.
+        finished = project._measure_finished_lines(start)
+        plines = (project._measure_open_lines() | finished).sorted(
+            lambda l: (l.partner_id.name or "", l in finished, l.sequence, l.id)
         )
         groups = {}
         for pline in plines:
@@ -76,15 +79,17 @@ class Project(models.Model):
                     "uom": pline.product_uom.name,
                     "contracted": pline.product_qty,
                     "previous": pline.qty_received,
-                    "invoiced": pline.qty_invoiced,
+                    "invoiced": pline._qty_billed(),
                     "price": pline.price_unit,
                     "done": bool(
                         pline.measure_last_date and pline.measure_last_date >= start
                     ),
+                    "finished": pline in finished,
                 }
             )
         for group in groups.values():
             group["done"] = all(line["done"] for line in group["lines"])
+            group["done_count"] = sum(line["done"] for line in group["lines"])
         return {"name": project.name, "groups": list(groups.values())}
 
     @api.model
@@ -107,7 +112,8 @@ class Project(models.Model):
         que el asistente: mismas reglas, foto y envío de relaciones."""
         project = self.browse(project_id)
         project._measure_app_check()
-        wizard = self.env["construction.purchase.measure.wizard"]._for_project(project)
+        Wizard = self.env["construction.purchase.measure.wizard"]
+        wizard = Wizard._for_project(project, finished=True)
         wizard.write({"note": note, "photo": photo, "photo_name": name})
         for line in wizard.line_ids:
             qty = values.get(str(line.purchase_line_id.id))

@@ -4,7 +4,7 @@
         <field name="name">construction.progress.report.graph</field>
         <field name="model">construction.progress.report</field>
         <field name="arch" type="xml">
-            <graph string="Evolución de obra" type="line" cumulated="1" sample="1">
+            <graph string="Evolución de obra" type="bar" stacked="0" cumulated="1" sample="1">
                 <field name="date" interval="month" />
                 <field name="kind" />
                 <field name="amount" type="measure" />

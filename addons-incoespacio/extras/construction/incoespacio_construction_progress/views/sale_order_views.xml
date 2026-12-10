@@ -32,14 +32,14 @@
               decoration-danger="progress_alert == 'over_invoiced'"
               decoration-warning="progress_alert == 'uncertified'"
             >
-                            <field name="name" string="Partida" />
+                            <field name="name" string="Partida" width="35%" />
                             <field name="progress_measured_pct" widget="progressbar" />
                             <field name="progress_invoiced_pct" widget="progressbar" />
                             <field name="progress_cert_pct" widget="progressbar" />
                             <field name="amount_measured" sum="Medido" />
                             <field name="partner_id" string="Proveedor" optional="show" />
-                            <field name="product_qty" string="Contratado" optional="show" />
-                            <field name="product_uom" string="Ud." optional="show" options="{'no_open': True}" />
+                            <field name="product_qty" string="Contratado" optional="hide" />
+                            <field name="product_uom" string="Ud." optional="hide" options="{'no_open': True}" />
                             <field name="qty_received" string="Med." optional="hide" />
                             <field name="progress_qty_invoiced" string="Fact." optional="hide" />
                             <field name="progress_alert" optional="hide" />
