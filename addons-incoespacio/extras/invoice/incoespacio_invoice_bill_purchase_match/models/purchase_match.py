@@ -11,7 +11,7 @@ cuyo importe coincide con el de la factura.
 import json
 import re
 
-from odoo import models
+from odoo import fields, models
 from odoo.tools import float_compare
 
 from odoo.addons.incoespacio_invoice_ocr_product.models.account_move import (
@@ -73,21 +73,9 @@ class AccountMove(models.Model):
             ]
         )
 
-    def _bill_pending(self, pline, own=0.0):
-        """Lo medido de una línea de compra que aún no se ha facturado. Cuenta
-        también lo facturado por relación valorada, sin líneas enlazadas."""
-        valued = max(
-            self.env["construction.purchase.valuation.line"]
-            .search(
-                [
-                    ("purchase_line_id", "=", pline.id),
-                    ("valuation_id.state", "=", "invoiced"),
-                ]
-            )
-            .mapped("qty_origin"),
-            default=0.0,
-        )
-        return pline.qty_received - max(pline.qty_invoiced - own, valued)
+    def _bill_pending(self, pline):
+        """Lo medido que aún no se ha facturado (publicado o por relación)."""
+        return pline.qty_received - pline._qty_billed()
 
     def _bill_fit(self, purchase, strict=True):
         """Casa cada línea de la factura con una de la compra. Devuelve
@@ -97,11 +85,10 @@ class AccountMove(models.Model):
         para que el aviso diga cuánto."""
         self.ensure_one()
         mine = self.invoice_line_ids.filtered(lambda l: l.display_type == "product")
-        pending = {}
-        for pline in purchase.order_line.filtered(lambda l: not l.display_type):
-            # Lo de esta misma factura no cuenta como ya facturado.
-            own = sum(line.quantity for line in mine if line.purchase_line_id == pline)
-            pending[pline] = self._bill_pending(pline, own)
+        pending = {
+            pline: self._bill_pending(pline)
+            for pline in purchase.order_line.filtered(lambda l: not l.display_type)
+        }
         fit = {}
         for line in mine:
             words = _words(line.name)
@@ -174,3 +161,9 @@ class AccountMove(models.Model):
         if len(open_ones) == 1:
             return open_ones.purchase_id, open_ones, purchases.browse(), "matched"
         return purchases.browse(), Valuation, purchases.browse(), "unmatched"
+
+
+class PurchaseValuation(models.Model):
+    _inherit = "construction.purchase.valuation"
+
+    invoice_ids = fields.One2many("account.move", "bill_valuation_id", "Facturas")

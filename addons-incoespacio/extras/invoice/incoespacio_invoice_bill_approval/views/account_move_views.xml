@@ -145,7 +145,8 @@
                 <field name="project_id" />
                 <field name="amount_total" sum="Total" />
                 <field name="currency_id" column_invisible="1" />
-                <field name="bill_repeat_count" string="Líneas ya facturadas" optional="show" />
+                <field name="bill_check_summary" string="Motivo" optional="show" />
+                <field name="bill_repeat_count" string="Líneas ya facturadas" optional="hide" />
                 <field name="bill_review_state" widget="badge" />
                 <field name="payment_state" widget="badge" optional="show" />
             </tree>
@@ -230,7 +231,8 @@
                         <group>
                             <field name="ref" string="Número de factura" />
                             <field name="invoice_date" />
-                            <field name="project_id" options="{'no_open': True}" />
+                            <field name="project_id" />
+                            <field name="bill_duplicate_of_id" invisible="not bill_duplicate_of_id" />
                         </group>
                         <group>
                             <field name="amount_untaxed" />
@@ -247,12 +249,12 @@
                             <field name="display_type" column_invisible="1" />
                             <field name="bill_repeat_line_id" column_invisible="1" />
                             <field name="bill_repeat_recurrent" column_invisible="1" />
-                            <field name="name" />
+                            <field name="name" width="45%" />
                             <field name="quantity" />
                             <field name="price_unit" />
                             <field name="price_subtotal" />
                             <field name="currency_id" column_invisible="1" />
-                            <field name="bill_repeat_move_id" options="{'no_open': True}" />
+                            <field name="bill_repeat_move_id" />
                         </tree>
                     </field>
                 </sheet>

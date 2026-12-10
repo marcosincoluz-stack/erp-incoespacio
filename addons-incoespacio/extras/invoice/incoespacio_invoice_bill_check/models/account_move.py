@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import float_compare
+from odoo.tools import float_compare, format_date
 
 from odoo.addons.incoespacio_invoice_ocr_product.models.account_move import (
     _score,
@@ -35,6 +35,9 @@ class AccountMove(models.Model):
 
     bill_check_reasons = fields.Text(
         string="Motivos para revisar", copy=False, readonly=True
+    )
+    bill_check_summary = fields.Char(
+        string="Motivo", compute="_compute_bill_check_summary"
     )
     bill_receptor_note = fields.Char(copy=False, readonly=True)
     bill_duplicate_of_id = fields.Many2one(
@@ -77,6 +80,14 @@ class AccountMove(models.Model):
             lambda l: l.bill_repeat_line_id and not l.bill_repeat_recurrent
         )
 
+    @api.depends("bill_check_reasons")
+    def _compute_bill_check_summary(self):
+        """El primer motivo, para la lista: por qué hay que mirarla."""
+        for move in self:
+            reasons = (move.bill_check_reasons or "").splitlines()
+            extra = _(" (+%s)") % (len(reasons) - 1) if len(reasons) > 1 else ""
+            move.bill_check_summary = reasons[0] + extra if reasons else False
+
     # -- Cuándo se comprueba -------------------------------------------------
 
     @api.model_create_multi
@@ -106,6 +117,18 @@ class AccountMove(models.Model):
 
     def action_post(self):
         bills = self.filtered(lambda m: m.move_type in _IN)
+        other = bills.filtered("ocr_company_mismatch")
+        if other:
+            raise UserError(
+                _(
+                    "No se puede publicar: la factura es de otra empresa.\n%s\n\n"
+                    "Bórrala, o pulsa «Forzar procesado de todos modos» si de "
+                    "verdad es de esta empresa."
+                )
+                % "\n".join(
+                    "%s: %s" % (_label(m), m.ocr_mismatch_details or "") for m in other
+                )
+            )
         bills._bill_check_run()
         blocked = bills.filtered("bill_duplicate_blocked")
         if blocked:
@@ -116,7 +139,7 @@ class AccountMove(models.Model):
                 )
                 % "\n".join(
                     _("%s parece repetida de %s")
-                    % (_label(m), _label(m.bill_duplicate_of_id))
+                    % (_label(m), m._bill_duplicate_label())
                     for m in blocked
                 )
             )
@@ -145,13 +168,16 @@ class AccountMove(models.Model):
             else:
                 reasons.append(
                     _("Parece repetida de %s (mismo proveedor y número o mismo PDF).")
-                    % _label(self.bill_duplicate_of_id)
+                    % self._bill_duplicate_label()
                 )
         repeated = self._bill_repeated_lines()
         for line in repeated[:_MAX_LINES_LISTED]:
             reasons.append(
                 _("Línea «%s» ya facturada en %s.")
-                % ((line.name or "")[:60], _label(line.bill_repeat_move_id))
+                % (
+                    (line.name or "")[:60],
+                    self._bill_other_label(line.bill_repeat_move_id),
+                )
             )
         if len(repeated) > _MAX_LINES_LISTED:
             reasons.append(
@@ -211,9 +237,59 @@ class AccountMove(models.Model):
             same = older.filtered(lambda m: _norm_ref(m.ref) == number)[:1]
             if same:
                 return same
-        if self.is_duplicate_detected and self.duplicate_move_id.state != "cancel":
-            return self.duplicate_move_id
+        # Mismo PDF: la repetida es la que llegó después, no la primera.
+        dup = self.duplicate_move_id
+        if self.is_duplicate_detected and dup.state != "cancel":
+            if not self._origin.id or dup.id < self._origin.id:
+                return dup
+        if self._origin.id:
+            return self.search(
+                self._bill_older_domain()
+                + [
+                    ("duplicate_move_id", "=", self._origin.id),
+                    ("state", "!=", "cancel"),
+                ],
+                limit=1,
+            )
         return self.env["account.move"]
+
+    def _bill_duplicate_label(self):
+        return self._bill_other_label(self.bill_duplicate_of_id)
+
+    def _bill_other_label(self, other):
+        """Cómo nombrar otra factura en un aviso: si tiene el mismo número que
+        esta, decir cuándo se subió (el número no la distingue)."""
+        if other.ref and _norm_ref(other.ref) == _norm_ref(self.ref):
+            return _("otra factura con el mismo número, subida el %s") % format_date(
+                self.env, other.create_date
+            )
+        return _("la factura %s") % _label(other)
+
+    def unlink(self):
+        # Las que parecían copia de estas, o repetían sus líneas, dejan de serlo.
+        others = self._bill_dependants()
+        res = super().unlink()
+        others.exists()._bill_check_run()
+        return res
+
+    def button_cancel(self):
+        res = super().button_cancel()
+        self._bill_dependants()._bill_check_run()
+        return res
+
+    def _bill_dependants(self):
+        if not self.ids:
+            return self.browse()
+        return self.search(
+            [
+                ("id", "not in", self.ids),
+                ("state", "=", "draft"),
+                ("move_type", "in", _IN),
+                "|",
+                ("bill_duplicate_of_id", "in", self.ids),
+                ("invoice_line_ids.bill_repeat_line_id.move_id", "in", self.ids),
+            ]
+        )
 
     def _bill_mark_repeated_lines(self):
         """Marca las líneas iguales (concepto, cantidad y precio) a otras ya

@@ -106,6 +106,29 @@ class TestBillCheck(TransactionCase):
         self.assertFalse(older.bill_duplicate_blocked)
         self.assertTrue(newer.bill_duplicate_blocked)
 
+    def test_same_pdf_marks_the_later_and_clears_on_delete(self):
+        older = self._bill([("Obra", 1, 100)], ref="F-9")
+        newer = self._bill([("Obra", 1, 100)], ref="G-1")
+        # El OCR marcó la primera como copia de la segunda (llegó antes a leer).
+        older.write({"is_duplicate_detected": True, "duplicate_move_id": newer.id})
+        newer._bill_check_run()
+        self.assertFalse(older.bill_duplicate_of_id)
+        self.assertEqual(newer.bill_duplicate_of_id, older)
+        same = self._bill([("Obra", 1, 100)], ref="F-9")
+        self.assertIn("mismo número, subida el", same.bill_check_reasons)
+        older.unlink()
+        self.assertFalse(newer.bill_duplicate_of_id)
+        self.assertFalse(same.bill_duplicate_of_id)
+        self.assertFalse(
+            same.bill_check_reasons and "repetida" in same.bill_check_reasons
+        )
+
+    def test_other_company_bill_is_not_posted(self):
+        bill = self._bill([("Obra", 1, 100)], ref="X-1")
+        bill.write({"ocr_company_mismatch": True, "ocr_mismatch_details": "Otra SL"})
+        with self.assertRaisesRegex(UserError, "otra empresa"):
+            bill.action_post()
+
     def test_new_number_needs_new_confirmation(self):
         self._bill([("Obra", 1, 100)], ref="F-1", post=True)
         again = self._bill([("Obra 2", 1, 50)], ref="F-1")

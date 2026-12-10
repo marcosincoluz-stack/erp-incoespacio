@@ -301,6 +301,15 @@ class TestPurchaseMatch(TransactionCase):
         self.assertEqual(first.bill_review_state, "pending")
         self.assertFalse(first.bill_auto_approved)
 
+    def test_deleting_the_copy_clears_the_other(self):
+        self._measure(self.purchase1, 300)
+        valuation = self._valuation(self.purchase1)
+        first = self._ocr(1, price=3600.0, numero=valuation.name, text="Cert. 1")
+        copy = self._ocr(1, price=3600.0, numero=valuation.name, text="Cert. 1")
+        self.assertIn("ya la cobra", copy.bill_check_reasons)
+        first.unlink()
+        self.assertNotIn("ya la cobra", copy.bill_check_reasons or "")
+
     def test_total_margin_is_fixed_not_a_percentage(self):
         self._measure(self.purchase1, 300)
         valuation = self._valuation(self.purchase1)

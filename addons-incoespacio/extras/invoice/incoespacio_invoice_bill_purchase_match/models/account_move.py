@@ -175,15 +175,16 @@ class AccountMove(models.Model):
                     _("«%s»: precio %.2f, pactado %.2f.")
                     % (label, net, pline.price_unit)
                 )
-            if (
-                float_compare(
-                    pline.qty_invoiced, pline.qty_received, precision_digits=4
-                )
-                > 0
-            ):
+            # Lo publicado antes más esta factura (aún en borrador).
+            billed = pline._qty_billed() + sum(
+                mine.quantity
+                for mine in self.invoice_line_ids
+                if mine.purchase_line_id == pline and self.state == "draft"
+            )
+            if float_compare(billed, pline.qty_received, precision_digits=4) > 0:
                 reasons.append(
                     _("«%s»: facturado a origen %s, medido %s.")
-                    % (label, pline.qty_invoiced, pline.qty_received)
+                    % (label, billed, pline.qty_received)
                 )
         return reasons
 
@@ -210,10 +211,15 @@ class AccountMove(models.Model):
         )
         if other:
             reasons.append(
-                _("La relación valorada %s ya la cobra la factura %s.")
-                % (valuation.name, other.ref or other.name)
+                _("La relación valorada %s ya la cobra %s.")
+                % (valuation.name, self._bill_other_label(other))
             )
         return reasons
+
+    def _bill_dependants(self):  # también las que cobran la misma relación
+        rvs = self.bill_valuation_id.ids
+        same = self.search([("state", "=", "draft"), ("bill_valuation_id", "in", rvs)])
+        return super()._bill_dependants() | (same - self)
 
     def _bill_check_run(self):
         res = super()._bill_check_run()
