@@ -1,0 +1,33 @@
+# Medir lo que ha hecho cada proveedor
+
+**Quién:** el jefe de obra. **Cuándo:** el día 25.
+
+Se escribe lo hecho **desde el principio** de la obra (a origen), no lo de este mes. Si el mes pasado iban 300 m² y hoy van 450, se escribe **450**.
+
+## Desde el móvil
+
+1. Al entrar en el ERP se abre **Medir hoy**. Si no, entra en **Mediciones de obra**.
+2. Toca la obra. Las amarillas tienen algo por medir este mes.
+3. En cada partida escribe lo medido a origen. Si ya está acabada, pulsa **Terminada**.
+4. Si quieres, pulsa **Hacer foto** y escribe una nota de la visita.
+5. Pulsa **Guardar y enviar** (en el móvil, **Enviar**).
+6. Repasa lo que le llega a cada proveedor, y a qué correo, y pulsa **Enviar**.
+
+Al enviar, cada proveedor recibe lo que tiene que facturar. Ver [Enviar al proveedor lo que tiene que facturar](relacion-valorada.md).
+
+## Desde el ordenador
+
+1. Entra en **Mediciones de obra** y, en el menú de arriba, pulsa **Mediciones**.
+2. Escribe en la columna **Medido a origen**. Es la única que se puede cambiar.
+
+Así solo se guarda. El envío al proveedor se hace aparte.
+
+## Si algo no sale
+
+- **Me he equivocado al medir.** Vuelve a medir con la cifra buena. Las mediciones no se borran: queda la nueva.
+- **Tengo que poner menos de lo que ya ha facturado.** Escribe en la nota el motivo. En el ordenador se hace desde el historial de la partida (icono del reloj).
+- **He medido más de lo contratado.** Se puede guardar. Avisa a Compras para que revisen la compra.
+- **No me sale una obra o una partida.** Solo salen las obras de las que eres responsable, con compras confirmadas y sin terminar.
+- **Se ha cortado la cobertura.** Lo escrito se queda en el móvil. Cuando vuelva, pulsa **Enviar** otra vez.
+
+[← Índice de la wiki](../README.md)
