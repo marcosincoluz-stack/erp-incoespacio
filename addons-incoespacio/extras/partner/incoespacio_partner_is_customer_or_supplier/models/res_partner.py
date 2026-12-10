@@ -59,4 +59,4 @@ class ResPartner(models.Model):
             suffix = _VAT_GAP + (partner.vat or "")
             name = partner.display_name or ""
             if name.endswith(suffix):
-                partner.display_name = name[: -len(suffix)] + "ES" + body
+                partner.display_name = name[: -len(suffix)] + " ES" + body

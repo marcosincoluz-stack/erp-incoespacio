@@ -29,7 +29,7 @@ class TestPartnerFlags(TransactionCase):
             {"name": "Pintura Prueba SL", "vat": "B44444444", "is_company": True}
         )
         shown = partner.with_context(show_vat=True, show_address=1).display_name
-        self.assertTrue(shown.endswith("ESB44444444"))
+        self.assertTrue(shown.endswith(" ESB44444444"))
         self.assertNotIn("\u2012", shown)
 
     def test_foreign_vat_keeps_separator(self):
