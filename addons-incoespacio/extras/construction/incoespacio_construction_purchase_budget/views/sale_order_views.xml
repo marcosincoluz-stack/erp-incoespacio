@@ -36,9 +36,9 @@
         >
                     <span invisible="supply_missing_count != 1">1 partida sin proveedor (en rojo).</span>
                     <span invisible="supply_missing_count == 1"><field
-            name="supply_missing_count"
-            class="oe_inline"
-          /> partidas sin proveedor (en rojo).</span>
+              name="supply_missing_count"
+              class="oe_inline"
+            /> partidas sin proveedor (en rojo).</span>
                     Pon el proveedor y el precio pactado y pulsa «Crear compras».
                 </div>
             </xpath>
