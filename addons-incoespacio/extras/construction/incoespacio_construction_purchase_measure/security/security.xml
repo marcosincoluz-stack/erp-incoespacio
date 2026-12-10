@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="group_purchase_measurer" model="res.groups">
+        <field name="name">Obra: mediciones de proveedores</field>
+        <field name="category_id" ref="base.module_category_services_project" />
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]" />
+        <field
+      name="comment"
+    >Para jefes de obra. Ven las compras de las obras de las que son responsables y apuntan lo medido a cada proveedor. No pueden cambiar las compras.</field>
+    </record>
+
+    <record id="rule_measurer_purchase" model="ir.rule">
+        <field name="name">Mediciones: compras de mis obras</field>
+        <field name="model_id" ref="purchase.model_purchase_order" />
+        <field name="groups" eval="[(4, ref('group_purchase_measurer'))]" />
+        <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_measurer_purchase_line" model="ir.rule">
+        <field name="name">Mediciones: líneas de compras de mis obras</field>
+        <field name="model_id" ref="purchase.model_purchase_order_line" />
+        <field name="groups" eval="[(4, ref('group_purchase_measurer'))]" />
+        <field name="domain_force">[('order_id.project_id.user_id', '=', user.id)]</field>
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_measurer_measure" model="ir.rule">
+        <field name="name">Mediciones: las de mis obras</field>
+        <field name="model_id" ref="model_construction_purchase_measure" />
+        <field name="groups" eval="[(4, ref('group_purchase_measurer'))]" />
+        <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Las reglas de grupo se suman: sin estas, quien compra y además mide
+         pasaría a ver solo las compras de sus obras. -->
+    <record id="rule_purchase_users_all_orders" model="ir.rule">
+        <field name="name">Compras: todas</field>
+        <field name="model_id" ref="purchase.model_purchase_order" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_purchase_users_all_lines" model="ir.rule">
+        <field name="name">Compras: todas las líneas</field>
+        <field name="model_id" ref="purchase.model_purchase_order_line" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_purchase_users_all_measures" model="ir.rule">
+        <field name="name">Mediciones: todas (compras)</field>
+        <field name="model_id" ref="model_construction_purchase_measure" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

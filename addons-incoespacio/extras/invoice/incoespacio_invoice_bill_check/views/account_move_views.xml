@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_move_form_bill_check" model="ir.ui.view">
+        <field name="name">account.move.form.bill.check</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button
+          name="action_bill_not_duplicate"
+          type="object"
+          string="No es duplicada"
+          class="btn btn-secondary"
+          icon="fa-clone"
+          groups="incoespacio_security.group_invoice_validator"
+          invisible="not bill_duplicate_blocked or state != 'draft'"
+        />
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="bill_duplicate_blocked" invisible="1" />
+                <field name="bill_check_reasons" invisible="1" />
+                <div
+          class="alert alert-danger mb-2"
+          role="alert"
+          invisible="not bill_duplicate_blocked or state != 'draft'"
+        >
+                    <strong><i class="fa fa-ban me-1" title="Repetida" />PARECE UNA FACTURA REPETIDA</strong>
+                    de <field name="bill_duplicate_of_id" class="oe_inline" readonly="1" />.
+                    No se puede publicar hasta que facturación confirme que no lo es.
+                </div>
+                <div
+          class="alert alert-warning mb-2"
+          role="alert"
+          invisible="not bill_check_reasons or move_type not in ('in_invoice', 'in_refund')"
+        >
+                    <strong><i class="fa fa-search me-1" title="Revisar" />Revisa esta factura:</strong>
+                    <field name="bill_check_reasons" readonly="1" class="d-block" />
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/tree" position="attributes">
+                <attribute name="decoration-danger">bill_repeat_line_id and not bill_repeat_recurrent</attribute>
+                <attribute name="decoration-muted">bill_repeat_recurrent</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='name']" position="after">
+                <field name="bill_repeat_line_id" column_invisible="1" />
+                <field name="bill_repeat_recurrent" column_invisible="1" />
+                <field
+          name="bill_repeat_move_id"
+          optional="show"
+          readonly="1"
+          column_invisible="parent.move_type != 'in_invoice'"
+        />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_search_bill_check" model="ir.ui.view">
+        <field name="name">account.move.search.bill.check</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='draft']" position="before">
+                <filter
+          name="bill_duplicate_blocked"
+          string="Parecen repetidas"
+          domain="[('bill_duplicate_blocked', '=', True)]"
+        />
+                <filter
+          name="bill_repeated_lines"
+          string="Con líneas ya facturadas"
+          domain="[('bill_repeat_count', '>', 0)]"
+        />
+            </xpath>
+        </field>
+    </record>
+</odoo>

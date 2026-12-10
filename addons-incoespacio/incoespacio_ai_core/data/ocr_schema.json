@@ -99,6 +99,13 @@
         "total": {
           "type": "NUMBER",
           "nullable": true
+        },
+        "referencias": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          },
+          "nullable": true
         }
       }
     },
@@ -242,6 +249,13 @@
               },
               "total": {
                 "type": "NUMBER",
+                "nullable": true
+              },
+              "referencias": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                },
                 "nullable": true
               }
             }

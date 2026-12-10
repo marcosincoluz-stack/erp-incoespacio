@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_progress_report_measurer,construction.progress.report measurer,model_construction_progress_report,incoespacio_construction_purchase_measure.group_purchase_measurer,1,0,0,0
+access_progress_report_purchase,construction.progress.report purchase,model_construction_progress_report,purchase.group_purchase_user,1,0,0,0

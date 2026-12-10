@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="rule_measurer_valuation" model="ir.rule">
+        <field name="name">Relaciones valoradas: las de mis obras</field>
+        <field name="model_id" ref="model_construction_purchase_valuation" />
+        <field name="groups" eval="[(4, ref('incoespacio_construction_purchase_measure.group_purchase_measurer'))]" />
+        <field name="domain_force">[('project_id.user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_measurer_valuation_line" model="ir.rule">
+        <field name="name">Relaciones valoradas: líneas de mis obras</field>
+        <field name="model_id" ref="model_construction_purchase_valuation_line" />
+        <field name="groups" eval="[(4, ref('incoespacio_construction_purchase_measure.group_purchase_measurer'))]" />
+        <field name="domain_force">[('valuation_id.project_id.user_id', '=', user.id)]</field>
+    </record>
+    <!-- Las reglas de grupo se suman: quien compra lo sigue viendo todo. -->
+    <record id="rule_purchase_users_all_valuations" model="ir.rule">
+        <field name="name">Relaciones valoradas: todas (compras)</field>
+        <field name="model_id" ref="model_construction_purchase_valuation" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_purchase_users_all_valuation_lines" model="ir.rule">
+        <field name="name">Relaciones valoradas: todas las líneas (compras)</field>
+        <field name="model_id" ref="model_construction_purchase_valuation_line" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="alert_type_bill_review_pending" model="assistant.alert.type">
+        <field name="name">Facturas que esperan tu visto bueno</field>
+        <field name="code">bill_review_pending</field>
+        <field
+      name="hint"
+    >Ábrela y compárala con lo que mediste en obra. Pulsa «Reconocer» si está bien o «Rechazar» si no. Sin tu visto bueno no se paga.</field>
+        <field name="collector">_collect_bill_review_pending</field>
+        <field name="notify_responsible" eval="True" />
+        <field name="sequence">12</field>
+    </record>
+    <record id="alert_type_bill_rejected" model="assistant.alert.type">
+        <field name="name">Facturas rechazadas por el jefe de obra</field>
+        <field name="code">bill_rejected</field>
+        <field
+      name="hint"
+    >No se pagarán. Reclama al proveedor con el motivo del jefe de obra y pídele una factura correcta o un abono.</field>
+        <field name="collector">_collect_bill_rejected</field>
+        <field name="notify_responsible" eval="False" />
+        <field name="sequence">14</field>
+    </record>
+</odoo>

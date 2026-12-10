@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="incoespacio_construction_purchase_measure_app.MeasureApp">
+        <div class="o_action o_measure_app">
+            <Layout t-if="!reentering" display="{ controlPanel: { disableDropdown: true } }">
+                <!-- A la derecha, como la navegación; la vuelta atrás queda a la izquierda. -->
+                <t t-set-slot="control-panel-navigation-additional">
+                    <button
+            t-if="projectId"
+            class="btn btn-primary"
+            t-att-disabled="!changeCount or state.saving"
+            t-on-click="confirm"
+          >
+                        <i class="fa fa-paper-plane me-1" />
+                        <t t-if="state.saving">Enviando…</t>
+                        <t t-else=""><span class="d-none d-sm-inline">Guardar y enviar</span><span
+                class="d-sm-none"
+              >Enviar</span><t t-if="changeCount"> (<t t-esc="changeCount" />)</t></t>
+                    </button>
+                </t>
+
+                <!-- Mis obras: tarjetas kanban -->
+                <div
+          t-if="!projectId"
+          class="o_kanban_renderer o_renderer o_kanban_ungrouped d-flex flex-wrap align-content-start"
+        >
+                    <div t-if="!state.projects.length" class="o_view_nocontent">
+                        <div class="o_nocontent_help">
+                            <p class="o_view_nocontent_smiling_face">Nada por medir</p>
+                            <p>Aquí salen tus obras con trabajos contratados sin terminar.</p>
+                        </div>
+                    </div>
+                    <article
+            t-foreach="state.projects"
+            t-as="project"
+            t-key="project.id"
+            class="o_kanban_record d-flex flex-grow-1 flex-md-shrink-1 flex-shrink-0 cursor-pointer"
+            t-on-click="() => this.openProject(project)"
+          >
+                        <div class="oe_kanban_global_click flex-grow-1">
+                            <strong class="o_kanban_record_title fs-5" t-esc="project.name" />
+                            <div class="o_kanban_record_bottom mt-2">
+                                <div class="oe_kanban_bottom_left text-muted">
+                                    <i class="fa fa-users me-1" title="Proveedores" />
+                                    <t t-esc="project.suppliers" />
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <span t-if="project.state === 'pending'" class="badge rounded-pill text-bg-warning">
+                                        <t t-esc="project.pending" /> por medir este mes
+                                    </span>
+                                    <span t-elif="project.state === 'new'" class="badge rounded-pill text-bg-light">
+                                        Sin empezar
+                                    </span>
+                                    <span t-else="" class="badge rounded-pill text-bg-success">
+                                        <i class="fa fa-check me-1" />Medida este mes
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Medir una obra -->
+                <div t-else="" class="o_measure_sheet container-fluid py-3">
+                    <p class="text-muted mb-3">
+                        <i class="fa fa-info-circle me-1" />Escribe lo hecho <strong>desde el principio</strong>.
+                    </p>
+                    <div t-if="state.error" class="alert alert-danger" role="alert" t-esc="state.error" />
+                    <div t-if="!state.groups.length" class="o_view_nocontent">
+                        <div class="o_nocontent_help">
+                            <p>Esta obra no tiene nada por medir.</p>
+                        </div>
+                    </div>
+
+                    <div t-foreach="state.groups" t-as="group" t-key="group.id" class="card mb-3">
+                        <t t-set="sum" t-value="summary(group)" />
+                        <button
+              class="card-header btn btn-light d-flex align-items-center gap-2 text-start rounded-0"
+              t-on-click="() => this.toggle(group)"
+            >
+                            <i
+                t-attf-class="fa fa-fw {{ state.open[group.id] ? 'fa-caret-down' : 'fa-caret-right' }}"
+              />
+                            <strong class="flex-grow-1" t-esc="group.name" />
+                            <span t-if="sum.count" class="badge rounded-pill text-bg-primary">
+                                <t t-esc="sum.count" /> · <t t-esc="eur(sum.amount)" />
+                            </span>
+                            <span t-elif="group.done" class="badge rounded-pill text-bg-success">
+                                <i class="fa fa-check" /> Medido
+                            </span>
+                            <span t-elif="group.done_count" class="badge rounded-pill text-bg-warning">
+                                <t t-esc="group.done_count" /> de <t t-esc="group.lines.length" /> medidas
+                            </span>
+                            <span t-else="" class="badge rounded-pill text-bg-light">Sin tocar</span>
+                        </button>
+                        <ul t-if="state.open[group.id]" class="list-group list-group-flush">
+                            <t t-foreach="group.lines" t-as="line" t-key="line.id">
+                                <li
+                  t-if="chapterShown(group, line_index)"
+                  class="list-group-item bg-100 small text-uppercase text-muted"
+                  t-esc="line.chapter"
+                />
+                                <li
+                  t-attf-class="list-group-item {{ changed(line) ? 'list-group-item-info' : (line.finished ? 'bg-light' : '') }}"
+                >
+                                    <div class="fw-bold" t-esc="line.name" />
+                                    <div class="small text-muted">
+                                        Contratado <t t-esc="num(line.contracted)" /> <t t-esc="line.uom" />
+                                        · Llevabas <t t-esc="num(line.previous)" />
+                                        <t t-if="line.finished"> · <i class="fa fa-check" /> Terminada este mes</t>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 my-2">
+                                        <input
+                      type="text"
+                      inputmode="decimal"
+                      class="o_input o_measure_qty fs-4 fw-bold text-end"
+                      t-att-value="state.values[line.id]"
+                      t-on-input="(ev) => this.onInput(line, ev)"
+                      t-on-focus="(ev) => ev.target.select()"
+                    />
+                                        <span class="text-muted" t-esc="line.uom" />
+                                        <button
+                      class="btn btn-secondary ms-auto text-nowrap"
+                      t-on-click="() => this.finish(line)"
+                    >
+                                            <i class="fa fa-check me-1" />Terminada
+                                        </button>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="height: 6px">
+                                            <div
+                        class="progress-bar bg-success"
+                        t-attf-style="width: {{ percent(line) }}%"
+                      />
+                                        </div>
+                                        <small class="text-muted"><t t-esc="percent(line)" /> %</small>
+                                    </div>
+                                    <div t-if="warning(line)" class="text-danger small fw-bold mt-1">
+                                        <i class="fa fa-exclamation-triangle me-1" /><t t-esc="warning(line)" />
+                                    </div>
+                                </li>
+                            </t>
+                        </ul>
+                    </div>
+
+                    <!-- Foto y nota de la visita -->
+                    <div class="card">
+                        <div class="card-body">
+                            <label t-attf-class="btn {{ state.photo ? 'btn-success' : 'btn-secondary' }} mb-2">
+                                <i class="fa fa-camera me-1" />
+                                <t t-esc="state.photo ? 'Foto añadida' : 'Hacer foto'" />
+                                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  class="d-none"
+                  t-on-change="onPhoto"
+                />
+                            </label>
+                            <textarea
+                class="o_input w-100"
+                rows="2"
+                placeholder="Nota de la visita (obligatoria si mides menos de lo facturado)"
+                t-att-value="state.note"
+                t-on-input="onNote"
+              />
+                        </div>
+                    </div>
+                </div>
+            </Layout>
+        </div>
+    </t>
+    <t t-name="incoespacio_construction_purchase_measure_app.SendDialog">
+        <t t-set="app" t-value="props.app" />
+        <Dialog title="'Enviar a los proveedores'" size="'md'">
+            <div t-foreach="app.changes" t-as="row" t-key="row.group.id" class="mb-4">
+                <t t-set="group" t-value="row.group" />
+                <strong class="d-block mb-1" t-esc="group.name" />
+                <div class="small mb-2">
+                                <t t-if="state.editing[group.id] !== undefined">
+                                    <input
+              type="email"
+              class="o_input w-100"
+              placeholder="Correo que da el proveedor"
+              t-model="state.editing[group.id]"
+            />
+                                    <div
+              t-if="state.emailError"
+              class="text-danger fw-bold mt-1"
+              t-esc="state.emailError"
+            />
+                                    <div class="text-muted my-1">
+                                        Para esta obra. Le llega a este y, además, al de su ficha<t
+                t-if="group.email"
+              > (<t t-esc="group.email" />)</t>.
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button
+                class="btn btn-primary btn-sm"
+                t-on-click="() => app.saveEmail(group)"
+              >Guardar</button>
+                                        <button
+                class="btn btn-secondary btn-sm"
+                t-on-click="() => app.cancelEmail(group)"
+              >Cancelar</button>
+                                    </div>
+                                </t>
+                                <div
+            t-else=""
+            t-attf-class="text-break {{ app.recipients(group) ? 'text-muted' : 'text-danger fw-bold' }}"
+          >
+                                    <i class="fa fa-envelope-o me-1" title="Correo de las relaciones" />
+                                    <span t-esc="app.recipients(group) or 'Sin correo: no se le enviará'" />
+                                    <button
+              class="btn btn-link btn-sm p-0 ms-2 align-baseline"
+              t-on-click="() => app.editEmail(group)"
+              t-esc="app.recipients(group) ? 'Cambiar' : 'Añadir'"
+            />
+                                </div>
+                </div>
+                <t t-foreach="group.lines" t-as="line" t-key="line.id">
+                    <div t-if="app.changed(line)">• <t t-esc="app.measuredText(line)" /></div>
+                </t>
+                <small class="text-muted">Relación: <t t-esc="app.eur(row.amount)" /></small>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-att-disabled="Object.keys(state.editing).length" t-on-click="send">
+                    Enviar
+                </button>
+                <button class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

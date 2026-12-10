@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Las facturas que cobran esta relación. Al abrir una, el jefe de obra
+         va a su ficha ligera (get_formview_id de bill_approval). -->
+    <record id="view_valuation_form_invoices" model="ir.ui.view">
+        <field name="name">construction.purchase.valuation.form.invoices</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="inherit_id" ref="incoespacio_construction_purchase_valuation.view_valuation_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='measures']" position="after">
+                <page name="invoices" string="Facturas" invisible="not invoice_ids">
+                    <field name="invoice_ids" readonly="1">
+                        <tree create="0" delete="0">
+                            <field name="invoice_date" />
+                            <field name="ref" string="Número" />
+                            <field name="partner_id" />
+                            <field name="amount_untaxed" sum="Total" />
+                            <field name="currency_id" column_invisible="1" />
+                            <field name="bill_review_state" widget="badge" />
+                            <field name="state" widget="badge" />
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

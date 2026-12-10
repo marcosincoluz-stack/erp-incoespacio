@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="product_obra_work" model="product.product">
+        <field name="name">Trabajo de obra (compra a proveedor)</field>
+        <field name="type">service</field>
+        <field name="sale_ok" eval="False" />
+        <field name="purchase_ok" eval="True" />
+        <field name="purchase_method">receive</field>
+        <field name="default_code">OBRA-COMPRA</field>
+    </record>
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_construction_supply_tree" model="ir.ui.view">
+        <field name="name">construction.supply.tree</field>
+        <field name="model">construction.supply</field>
+        <field name="arch" type="xml">
+            <tree string="Proveedores de la partida" editable="bottom">
+                <field name="sale_line_id" column_invisible="1" />
+                <field name="partner_id" readonly="purchase_line_id" />
+                <field name="product_qty" readonly="purchase_line_id" sum="Cantidad" />
+                <field name="product_uom" readonly="purchase_line_id" />
+                <field name="price_agreed" readonly="purchase_line_id" />
+                <field name="amount" sum="Contratado" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="purchase_line_id" column_invisible="1" />
+                <field name="purchase_id" readonly="1" />
+            </tree>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="action_measure_app" model="ir.actions.client">
+        <field name="name">Medir hoy</field>
+        <field name="tag">incoespacio_measure_app</field>
+    </record>
+
+    <menuitem
+    id="menu_measure_app"
+    name="Medir hoy"
+    parent="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root"
+    action="action_measure_app"
+    sequence="0"
+  />
+    <!-- Lo primero que se abre al tocar «Mediciones de obra». -->
+    <record id="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root" model="ir.ui.menu">
+        <field name="action" ref="action_measure_app" />
+    </record>
+</odoo>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_valuation_tree" model="ir.ui.view">
+        <field name="name">construction.purchase.valuation.tree</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="arch" type="xml">
+            <tree
+        string="Relaciones valoradas"
+        create="0"
+        decoration-info="state == 'draft'"
+        decoration-muted="state == 'invoiced'"
+      >
+                <header>
+                    <button name="action_send" type="object" string="Enviar al proveedor" class="btn-primary" />
+                </header>
+                <field name="name" />
+                <field name="date" />
+                <field name="project_id" />
+                <field name="partner_id" />
+                <field name="purchase_id" optional="hide" />
+                <field name="amount_total" sum="Total" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="state" widget="badge" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_valuation_form" model="ir.ui.view">
+        <field name="name">construction.purchase.valuation.form</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="arch" type="xml">
+            <form string="Relación valorada" create="0" edit="0">
+                <header>
+                    <button
+            name="action_send"
+            type="object"
+            string="Enviar al proveedor"
+            class="btn-primary"
+            icon="fa-envelope"
+            invisible="state != 'draft'"
+          />
+                    <button
+            name="action_resend"
+            type="object"
+            string="Reenviar"
+            icon="fa-envelope"
+            invisible="state == 'draft'"
+          />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" /></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" />
+                            <field name="project_id" />
+                            <field name="purchase_id" />
+                        </group>
+                        <group>
+                            <field name="date" />
+                            <field name="amount_total" />
+                            <field name="currency_id" invisible="1" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="lines" string="Lo medido">
+                            <field name="line_ids">
+                                <tree>
+                                    <field name="name" width="40%" />
+                                    <field name="product_uom" string="Ud." options="{'no_open': True}" />
+                                    <field name="qty_previous" />
+                                    <field name="qty_origin" />
+                                    <field name="qty_period" />
+                                    <field name="price_unit" />
+                                    <field name="amount" sum="Total" />
+                                    <field name="currency_id" column_invisible="1" />
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="measures" string="Mediciones">
+                            <field name="measure_ids">
+                                <tree>
+                                    <field name="date" />
+                                    <field name="purchase_line_id" string="Partida" />
+                                    <field name="qty_previous" />
+                                    <field name="qty_origin" />
+                                    <field name="qty_period" />
+                                    <field name="product_uom" string="Ud." options="{'no_open': True}" />
+                                    <field name="user_id" />
+                                    <field name="note" />
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" />
+                    <field name="message_ids" />
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_valuation_search" model="ir.ui.view">
+        <field name="name">construction.purchase.valuation.search</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="partner_id" />
+                <field name="project_id" />
+                <filter name="draft" string="Por enviar" domain="[('state', '=', 'draft')]" />
+                <filter name="sent" string="Enviadas sin facturar" domain="[('state', '=', 'sent')]" />
+                <filter name="invoiced" string="Facturadas" domain="[('state', '=', 'invoiced')]" />
+                <filter name="mine" string="Mis obras" domain="[('project_id.user_id', '=', uid)]" />
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}" />
+                    <filter name="group_partner" string="Proveedor" context="{'group_by': 'partner_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_valuation" model="ir.actions.act_window">
+        <field name="name">Relaciones valoradas</field>
+        <field name="res_model">construction.purchase.valuation</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_group_project': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay relaciones valoradas.</p>
+            <p>Se preparan solas al apuntar lo medido a cada proveedor.</p>
+        </field>
+    </record>
+
+    <menuitem
+    id="menu_valuation"
+    name="Relaciones valoradas"
+    parent="purchase.menu_procurement_management"
+    action="action_valuation"
+    sequence="26"
+  />
+    <menuitem
+    id="menu_measure_measurer"
+    name="Mediciones"
+    parent="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root"
+    action="incoespacio_construction_purchase_measure.action_purchase_line_measure"
+    sequence="1"
+  />
+    <menuitem
+    id="menu_valuation_measurer"
+    name="Relaciones valoradas"
+    parent="incoespacio_construction_purchase_measure.menu_purchase_line_measure_root"
+    action="action_valuation"
+    sequence="2"
+  />
+
+    <record id="view_purchase_line_measure_tree_send" model="ir.ui.view">
+        <field name="name">purchase.order.line.measure.tree.send</field>
+        <field name="model">purchase.order.line</field>
+        <field name="inherit_id" ref="incoespacio_construction_purchase_measure.view_purchase_line_measure_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="inside">
+                <header>
+                    <button
+            name="action_send_valuations"
+            type="object"
+            string="Enviar relaciones valoradas"
+            class="btn-primary"
+          />
+                </header>
+            </xpath>
+        </field>
+    </record>
+    <record id="purchase_order_form_valuation_email" model="ir.ui.view">
+        <field name="name">purchase.order.form.valuation.email</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form" />
+        <field name="arch" type="xml">
+            <field name="partner_ref" position="after">
+                <field name="valuation_email" widget="email" placeholder="El de la ficha del proveedor" />
+            </field>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+          name="action_open_valuations"
+          type="object"
+          class="oe_stat_button"
+          icon="fa-list-alt"
+          invisible="not valuation_count"
+        >
+                    <field name="valuation_count" widget="statinfo" string="Relaciones valoradas" />
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>
