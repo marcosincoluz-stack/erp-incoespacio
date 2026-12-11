@@ -130,10 +130,16 @@ class ConstructionCertificationLine(models.Model):
     def _supplier_measured(self):
         """Lo mayor medido a origen entre las compras de la partida con su
         misma unidad (los m² del pintor, no los litros de la tienda)."""
+        return self._supplier_best_measure().qty_origin
+
+    def _supplier_best_measure(self):
+        """La medición que da _supplier_measured: la última hasta la fecha de
+        la certificación en cada compra de la partida, la mayor."""
         self.ensure_one()
+        Measure = self.env["construction.purchase.measure"].sudo()
         sol = self.sale_order_line_id
         if self.display_type or not sol:
-            return 0.0
+            return Measure
         # sudo justificado: solo se leen cantidades medidas para proponerlas;
         # quien certifica puede no tener acceso a Compras.
         plines = (
@@ -148,8 +154,9 @@ class ConstructionCertificationLine(models.Model):
             )
         )
         cut = self.certification_id.date or fields.Date.context_today(self)
-        best = 0.0
+        best = Measure
         for pline in plines:
             last = pline.measure_ids.filtered(lambda m: m.date <= cut)[:1]
-            best = max(best, last.qty_origin)
+            if last and last.qty_origin > best.qty_origin:
+                best = last
         return best

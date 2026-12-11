@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_measure_item_measurer,construction.purchase.measure.item measurer,model_construction_purchase_measure_item,incoespacio_construction_purchase_measure.group_purchase_measurer,1,1,1,1
+access_measure_item_purchase,construction.purchase.measure.item purchase,model_construction_purchase_measure_item,purchase.group_purchase_user,1,1,1,1

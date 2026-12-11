@@ -15,6 +15,25 @@ Se escribe lo hecho **desde el principio** de la obra (a origen), no lo de este 
 
 Al enviar, cada proveedor recibe lo que tiene que facturar. Ver [Enviar al proveedor lo que tiene que facturar](relacion-valorada.md).
 
+## Medir por zonas
+
+Para no medir de cabeza, cada partida se puede desglosar por zonas y medir cada tabique o paño por separado. El programa calcula el total.
+
+1. En la partida, pulsa **Medir por zonas**.
+2. Escribe la zona (por ejemplo «Planta baja – Salón») y pulsa **+ Zona**.
+3. En cada línea pon un nombre («Tabique 1») y las medidas:
+   - **m²:** Uds, Largo, Ancho, Alto y **% hecho**.
+   - **Metros:** Uds, Largo y % hecho.
+   - **Unidades:** Uds y % hecho.
+
+   Las casillas vacías no cuentan: un tabique de 5 de largo y 2,7 de alto es 5 × 2,7 = 13,5 m². Si está a medias, pon 50 en % hecho; vacío cuenta como terminado. Una línea con solo el % es ese % de lo contratado.
+4. Con **Línea en esta zona** añades otra. El icono de la nota sirve para apuntar algo de esa línea, como «falta el remate».
+5. Pulsa **Aplicar**. El total pasa a la partida.
+
+El mes siguiente el desglose sigue ahí: solo cambias lo que ha avanzado, por ejemplo un 50 % que pasa a 100. **Todo al 100 %** pone todas las líneas terminadas.
+
+Lo medido por zonas llega también a la [certificación al cliente](certificar.md).
+
 ## Desde el ordenador
 
 1. Entra en **Mediciones de obra** y, en el menú de arriba, pulsa **Mediciones**.

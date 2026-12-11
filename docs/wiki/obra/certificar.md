@@ -11,6 +11,7 @@ Revisa las facturas que esperan tu [visto bueno](visto-bueno-facturas.md). Con a
 1. Entra en **Ventas** y abre el pedido de la obra.
 2. Pulsa **Nueva Certificación**. Sale con todas las partidas y lo certificado hasta ahora.
 3. Pulsa **Rellenar con las mediciones**. Pone lo medido a los proveedores donde va por delante de lo certificado.
+   - Las partidas que [mediste por zonas](medir-proveedores.md#medir-por-zonas) traen sus líneas a la hoja de mediciones, por ejemplo «Planta baja – Salón · Tabique 2 (50 % → 100 %)». Solo sale lo que ha avanzado desde la certificación anterior. Para verlas, pulsa el icono de mediciones de la partida.
 4. Repasa la columna **Med. Origen** y corrige lo que haga falta. Es a origen: todo lo hecho desde el principio.
 5. Pulsa **Aprobar Certificación**. Si además quieres la factura ya, usa **Aprobar y crear factura**.
 6. Para el PDF, pulsa **Imprimir Certificación**.

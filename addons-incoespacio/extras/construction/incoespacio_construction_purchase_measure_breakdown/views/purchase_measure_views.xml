@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_purchase_measure_form_breakdown" model="ir.ui.view">
+        <field name="name">construction.purchase.measure.form.breakdown</field>
+        <field name="model">construction.purchase.measure</field>
+        <field name="inherit_id" ref="incoespacio_construction_purchase_measure.view_purchase_measure_form" />
+        <field name="arch" type="xml">
+            <field name="note" position="after">
+                <field name="breakdown_text" invisible="not breakdown_text" />
+            </field>
+        </field>
+    </record>
+</odoo>

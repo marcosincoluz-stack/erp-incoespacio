@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="rule_measurer_measure_item" model="ir.rule">
+        <field name="name">Desglose de mediciones: el de mis obras</field>
+        <field name="model_id" ref="model_construction_purchase_measure_item" />
+        <field name="groups" eval="[(4, ref('incoespacio_construction_purchase_measure.group_purchase_measurer'))]" />
+        <field name="domain_force">[('purchase_line_id.order_id.project_id.user_id', '=', user.id)]</field>
+    </record>
+    <!-- Las reglas de grupo se suman: quien compra y además mide lo ve todo. -->
+    <record id="rule_purchase_users_all_measure_items" model="ir.rule">
+        <field name="name">Desglose de mediciones: todo (compras)</field>
+        <field name="model_id" ref="model_construction_purchase_measure_item" />
+        <field name="groups" eval="[(4, ref('purchase.group_purchase_user'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

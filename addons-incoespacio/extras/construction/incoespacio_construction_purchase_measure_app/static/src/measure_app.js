@@ -12,7 +12,7 @@ import { Layout } from "@web/search/layout";
 
 const NUM = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
 // En el campo, sin punto de miles: «1200,5» se vuelve a leer igual.
-const INPUT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 4, useGrouping: false });
+export const INPUT = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 4, useGrouping: false });
 const EUR = new Intl.NumberFormat("es-ES", {
   style: "currency",
   currency: "EUR",
@@ -21,7 +21,7 @@ const EUR = new Intl.NumberFormat("es-ES", {
 const MAX_PHOTO = 1600; // px del lado mayor: la foto del móvil, más ligera
 const HOME = "incoespacio_construction_purchase_measure_app.action_measure_app";
 
-function parse(text) {
+export function parse(text) {
   const value = parseFloat(
     String(text ?? "")
       .replace(/\s/g, "")
@@ -273,13 +273,11 @@ export class MeasureApp extends Component {
     this.state.error = "";
     try {
       const { note, photo, photoName } = this.state;
-      const result = await this.orm.call("project.project", "measure_app_save", [
-        this.projectId,
-        values,
-        note || false,
-        photo || false,
-        photoName || false,
-      ]);
+      const result = await this.orm.call(
+        "project.project",
+        "measure_app_save",
+        this.saveArgs(values, note || false, photo || false, photoName || false)
+      );
       localStorage.removeItem(this.draftKey);
       this.notification.add(result.message, {
         type: result.kind,
@@ -295,6 +293,11 @@ export class MeasureApp extends Component {
     } finally {
       this.state.saving = false;
     }
+  }
+  // Lo que se manda a measure_app_save: los módulos que amplían la pantalla
+  // añaden aquí sus argumentos.
+  saveArgs(values, note, photo, photoName) {
+    return [this.projectId, values, note, photo, photoName];
   }
   async leave() {
     if (this.env.config.breadcrumbs.length > 1) {
