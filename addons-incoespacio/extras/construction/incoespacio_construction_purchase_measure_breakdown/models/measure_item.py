@@ -15,20 +15,6 @@ def _num(value):
     return float_repr(value, 3).rstrip("0").rstrip(".").replace(".", ",")
 
 
-def uom_kind(uom):
-    """Qué medidas pide la unidad. Por el nombre: el BC3 mete los m² en la
-    categoría de longitud. Lo que no se reconoce se mide en unidades."""
-    name = (uom.name or "").lower().replace(" ", "").replace("²", "2")
-    name = name.replace("³", "3")
-    if name in ("m2", "m2.", "mt2"):
-        return "surface"
-    if name in ("m3", "m3.", "mt3"):
-        return "volume"
-    if name in ("m", "ml", "m.", "mt", "mts"):
-        return "length"
-    return "units"
-
-
 class ConstructionPurchaseMeasureItem(models.Model):
     """Una línea del desglose de lo medido en una partida: un tabique, un
     paño, un punto de luz. Es lo medido a origen y se reutiliza cada mes."""
@@ -104,7 +90,8 @@ class PurchaseOrderLine(models.Model):
     def _measure_breakdown_set(self, rows):
         """Deja el desglose como viene del móvil: las filas con id se cambian,
         las nuevas se crean y las que faltan se borran (el id se conserva para
-        que la certificación sepa qué ha avanzado cada línea)."""
+        que la certificación sepa qué ha avanzado cada línea). Devuelve las
+        líneas en el orden de las filas."""
         self.ensure_one()
         Item = self.env["construction.purchase.measure.item"]
         keep = Item
@@ -125,4 +112,4 @@ class PurchaseOrderLine(models.Model):
                 item = Item.create(vals)
             keep |= item
         (self.measure_item_ids - keep).unlink()
-        return sum(keep.mapped("qty"))
+        return keep

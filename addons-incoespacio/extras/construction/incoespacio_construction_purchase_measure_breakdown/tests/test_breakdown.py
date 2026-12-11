@@ -59,7 +59,6 @@ class TestBreakdown(TransactionCase):
         item = self.line.measure_item_ids
         data = self.Project.measure_app_lines(self.project.id)
         line = data["groups"][0]["lines"][0]
-        self.assertEqual(line["kind"], "surface")
         row = dict(line["items"][0], percent=100)
         self._save([row])
         self.assertEqual(self.line.measure_item_ids, item)
@@ -81,3 +80,25 @@ class TestBreakdown(TransactionCase):
         self.assertFalse(Item.search([]))
         with self.assertRaises(AccessError):
             self._save([wall("Z", "T1", 1, 1)], user=stranger)
+
+    def test_autosave_keeps_rows_without_measuring(self):
+        Project = self.Project
+        rows = [wall("Z", "T1", 5, 2, key="n1"), wall("Z", "T2", 4, 2, key="n2")]
+        ids = Project.measure_app_save_breakdown(
+            self.project.id, {str(self.line.id): rows}
+        )
+        items = self.line.measure_item_ids
+        self.assertEqual(sorted(ids.values()), sorted(items.ids))
+        self.assertFalse(self.line.measure_ids)  # no mide ni envía
+        self.assertEqual(self.line.qty_received, 0)
+        # El móvil ya tiene los ids: volver a guardar no duplica.
+        rows[0]["id"], rows[1]["id"] = ids["n1"], ids["n2"]
+        rows[1]["percent"] = 50
+        Project.measure_app_save_breakdown(self.project.id, {str(self.line.id): rows})
+        self.assertEqual(self.line.measure_item_ids, items)
+        self.assertEqual(sum(items.mapped("qty")), 14)
+        stranger = new_test_user(self.env, login="otro_auto", groups=MEASURER)
+        with self.assertRaises(AccessError):
+            Project.with_user(stranger).measure_app_save_breakdown(
+                self.project.id, {str(self.line.id): rows}
+            )

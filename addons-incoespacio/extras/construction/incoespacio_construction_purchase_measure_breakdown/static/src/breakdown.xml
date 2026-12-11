@@ -24,14 +24,14 @@
 
     <t t-name="incoespacio_construction_purchase_measure_breakdown.BreakdownDialog">
         <Dialog title="props.line.name" size="'lg'">
-            <div class="o_measure_breakdown">
+            <div class="o_measure_breakdown" t-on-input="(ev) => this.changed(ev)">
                 <div class="d-flex align-items-baseline gap-2 mb-3">
                     <span class="text-muted small flex-grow-1">
                         Contratado <t t-esc="num(props.line.contracted)" /> <t t-esc="props.line.uom" />
                     </span>
                     <strong class="fs-4"><t t-esc="num(total)" /> <t t-esc="props.line.uom" /></strong>
                 </div>
-                <p t-if="!state.rows.length" class="text-muted">
+                <p t-if="!rows.length" class="text-muted">
                     Escribe una zona (por ejemplo «Planta baja – Salón») y mide debajo cada tabique o paño.
                 </p>
                 <div t-foreach="zones" t-as="zone" t-key="zone_index" class="card mb-3">
@@ -75,7 +75,8 @@
                                     <input
                     type="text"
                     inputmode="decimal"
-                    class="o_input text-end"
+                    class="form-control form-control-sm text-end"
+                    t-att-placeholder="field === 'units' ? '1' : ''"
                     t-model="row[field]"
                     t-on-focus="(ev) => ev.target.select()"
                   />
@@ -85,7 +86,7 @@
                                     <input
                     type="text"
                     inputmode="decimal"
-                    class="o_input text-end"
+                    class="form-control form-control-sm text-end"
                     placeholder="100"
                     t-model="row.percent"
                     t-on-focus="(ev) => ev.target.select()"
@@ -124,9 +125,15 @@
                 </div>
             </div>
             <t t-set-slot="footer">
-                <button class="btn btn-primary" t-on-click="apply">Aplicar</button>
-                <button t-if="state.rows.length" class="btn btn-secondary" t-on-click="allDone">Todo al 100 %</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button class="btn btn-primary" t-on-click="props.close">Listo</button>
+                <button t-if="rows.length" class="btn btn-secondary" t-on-click="allDone">Todo al 100 %</button>
+                <small class="text-muted ms-auto">
+                    <t t-if="app.autosave === 'saving'"><i class="fa fa-refresh fa-spin me-1" />Guardando…</t>
+                    <t t-elif="app.autosave === 'saved'"><i class="fa fa-check text-success me-1" />Guardado</t>
+                    <t t-elif="app.autosave === 'offline'"><i
+              class="fa fa-wifi text-warning me-1"
+            />Sin cobertura: guardado en el móvil</t>
+                </small>
             </t>
         </Dialog>
     </t>

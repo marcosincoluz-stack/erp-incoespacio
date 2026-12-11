@@ -21,14 +21,13 @@ Para no medir de cabeza, cada partida se puede desglosar por zonas y medir cada 
 
 1. En la partida, pulsa **Medir por zonas**.
 2. Escribe la zona (por ejemplo «Planta baja – Salón») y pulsa **+ Zona**.
-3. En cada línea pon un nombre («Tabique 1») y las medidas:
-   - **m²:** Uds, Largo, Ancho, Alto y **% hecho**.
-   - **Metros:** Uds, Largo y % hecho.
-   - **Unidades:** Uds y % hecho.
+3. En cada línea pon un nombre («Tabique 1») y las medidas: **Uds, Largo, Ancho, Alto y % hecho**. Rellena solo las que hagan falta: en una partida de unidades basta con las Uds.
 
    Las casillas vacías no cuentan: un tabique de 5 de largo y 2,7 de alto es 5 × 2,7 = 13,5 m². Si está a medias, pon 50 en % hecho; vacío cuenta como terminado. Una línea con solo el % es ese % de lo contratado.
 4. Con **Línea en esta zona** añades otra. El icono de la nota sirve para apuntar algo de esa línea, como «falta el remate».
-5. Pulsa **Aplicar**. El total pasa a la partida.
+5. Se guarda solo mientras escribes: abajo pone **Guardado**. Sin cobertura se queda en el móvil y se sube con el siguiente cambio. Pulsa **Listo** para volver; el total pasa a la partida.
+
+   Guardar no le manda nada al proveedor: eso sigue siendo **Guardar y enviar**.
 
 El mes siguiente el desglose sigue ahí: solo cambias lo que ha avanzado, por ejemplo un 50 % que pasa a 100. **Todo al 100 %** pone todas las líneas terminadas.
 
