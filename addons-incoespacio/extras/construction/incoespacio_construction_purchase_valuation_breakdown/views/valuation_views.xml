@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_valuation_form_breakdown" model="ir.ui.view">
+        <field name="name">construction.purchase.valuation.form.breakdown</field>
+        <field name="model">construction.purchase.valuation</field>
+        <field name="inherit_id" ref="incoespacio_construction_purchase_valuation.view_valuation_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']/tree/field[@name='amount']" position="after">
+                <field name="breakdown_text" optional="show" />
+            </xpath>
+        </field>
+    </record>
+</odoo>
