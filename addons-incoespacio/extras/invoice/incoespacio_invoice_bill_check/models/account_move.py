@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import timedelta
 
@@ -6,6 +7,8 @@ from odoo.exceptions import UserError
 from odoo.tools import float_compare, format_date
 
 from odoo.addons.incoespacio_invoice_ocr_product.models.account_move import (
+    _TOTAL_GAP,
+    _expected,
     _score,
     _words,
 )
@@ -155,6 +158,25 @@ class AccountMove(models.Model):
             quiet.bill_check_reasons = "\n".join(move._bill_check_reasons()) or False
         return True
 
+    def _bill_pdf_reasons(self):
+        """Lo que leyó el OCR del PDF frente a lo que tiene la factura ahora:
+        una retención (IRPF, garantía) sin meter no puede aprobarse sola."""
+        if not self.ocr_raw_extracted_json:
+            return []
+        factura = json.loads(self.ocr_raw_extracted_json).get("factura") or {}
+        total = _expected(factura.get("total"))
+        reasons = []
+        if total is not None and abs(self.amount_total - total) > _TOTAL_GAP:
+            reasons.append(
+                _(
+                    "El PDF dice total %.2f y la factura tiene %.2f: revisa impuestos y retenciones."
+                )
+                % (total, self.amount_total)
+            )
+        if not self.invoice_date:
+            reasons.append(_("Falta la fecha de la factura."))
+        return reasons
+
     def _bill_check_reasons(self):
         """Un motivo por línea. Otros módulos añaden los suyos con super()."""
         self.ensure_one()
@@ -193,6 +215,7 @@ class AccountMove(models.Model):
             )
         if self.bill_receptor_note:
             reasons.append(self.bill_receptor_note)
+        reasons += self._bill_pdf_reasons()
         if self._bill_first_in_obra():
             reasons.append(
                 _("Primera factura de este proveedor en la obra %s.")
