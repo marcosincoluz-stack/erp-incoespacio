@@ -114,3 +114,23 @@ class TestValuation(TransactionCase):
         stranger = new_test_user(self.env, login="otro_jefe_rv", groups=MEASURER)
         with self.assertRaises(AccessError):
             self.valuation.with_user(stranger).action_resend()
+
+    def test_supplier_replies_go_to_the_invoice_mailbox(self):
+        if "fetchmail.server" not in self.env:
+            self.skipTest("Sin servidores de correo entrante")
+        self.env["fetchmail.server"].create(
+            {
+                "name": "Facturas",
+                "server": "imap.example.com",
+                "server_type": "imap",
+                "user": "facturas@example.com",
+                "state": "done",
+                "object_id": self.env.ref("account.model_account_move").id,
+            }
+        )
+        self._measure(300)
+        valuation = self._drafts()
+        self.painter.email = "pintor@example.com"
+        valuation.with_user(self.jefe).action_send()
+        sent = valuation.message_ids.filtered(lambda m: m.message_type == "comment")
+        self.assertIn("facturas@example.com", sent.reply_to)
