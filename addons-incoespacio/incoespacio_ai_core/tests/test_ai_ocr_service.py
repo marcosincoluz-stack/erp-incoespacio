@@ -109,6 +109,13 @@ class TestAiOcrService(TransactionCase):
         nameless = SimpleNamespace(name="Sin CIF SL", vat=False)
         self.assertNotIn("NUESTRA EMPRESA", self._sent_prompt(company=nameless))
 
+    def test_invoice_schema_always_asks_for_date_and_totals(self):
+        """Sin «required», Gemini a veces devuelve solo el número y la referencia."""
+        factura = INVOICE_SCHEMA["properties"]["factura"]
+        for key in ("fecha_emision", "total", "base_imponible_total", "referencias"):
+            self.assertIn(key, factura["required"])
+            self.assertTrue(factura["properties"][key].get("nullable"))
+
     def test_invoice_sends_strict_schema(self):
         self._sent_prompt()
         config = self.sent["generationConfig"]
