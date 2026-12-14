@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Debajo de cada partida medida por zonas, lo que ha avanzado cada línea. -->
+    <template id="report_valuation_breakdown" inherit_id="incoespacio_construction_purchase_valuation.report_valuation">
+        <xpath expr="//t[@t-foreach='doc._report_lines()']/tr[2]" position="after">
+            <t t-set="rows" t-value="line._breakdown_rows()" />
+            <tr t-if="rows">
+                <td colspan="7" class="pt-0 ps-4">
+                    <table class="table table-sm table-borderless mb-1" style="font-size: 85%;">
+                        <thead class="text-muted">
+                            <tr>
+                                <th>Zona · Línea</th>
+                                <th class="text-end">Uds</th>
+                                <th class="text-end">Largo</th>
+                                <th class="text-end">Ancho</th>
+                                <th class="text-end">Alto</th>
+                                <th class="text-end">% hecho</th>
+                                <th class="text-end">Antes</th>
+                                <th class="text-end">A origen</th>
+                                <th class="text-end">Este periodo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rows" t-as="row">
+                                <tr>
+                                    <td t-out="row['label']" />
+                                    <td class="text-end" t-out="row['dims']['units']" />
+                                    <td class="text-end" t-out="row['dims']['length']" />
+                                    <td class="text-end" t-out="row['dims']['width']" />
+                                    <td class="text-end" t-out="row['dims']['height']" />
+                                    <td class="text-end"><t t-if="row['percent']"><t
+                        t-out="row['percent']"
+                      /> %</t></td>
+                                    <td class="text-end" t-out="line._num(row['previous'])" />
+                                    <td class="text-end" t-out="line._num(row['origin'])" />
+                                    <td class="text-end"><strong t-out="line._num(row['period'])" /></td>
+                                </tr>
+                                <tr t-if="row['note']">
+                                    <td colspan="9" class="pt-0 fst-italic text-muted">Nota: <t
+                      t-out="row['note']"
+                    /></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </xpath>
+    </template>
+</odoo>

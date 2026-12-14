@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t
+    t-name="incoespacio_construction_purchase_measure_breakdown.MeasureApp"
+    t-inherit="incoespacio_construction_purchase_measure_app.MeasureApp"
+    t-inherit-mode="extension"
+  >
+        <!-- Con desglose, la cantidad es la suma: se cambia en el desglose. -->
+        <xpath expr="//input[hasclass('o_measure_qty')]" position="attributes">
+            <attribute name="t-att-readonly">hasBreakdown(line)</attribute>
+            <attribute name="t-on-click">() => this.hasBreakdown(line) and this.openBreakdown(line)</attribute>
+        </xpath>
+        <xpath expr="//button[contains(@t-on-click, 'this.finish(line)')]" position="attributes">
+            <attribute name="t-if">!hasBreakdown(line)</attribute>
+        </xpath>
+        <xpath expr="//input[hasclass('o_measure_qty')]/.." position="after">
+            <button class="btn btn-link btn-sm px-0 mb-2" t-on-click="() => this.openBreakdown(line)">
+                <i class="fa fa-list-ul me-1" />
+                <t t-if="hasBreakdown(line)">Desglose: <t t-esc="breakdownInfo(line)" /></t>
+                <t t-else="">Medir por zonas</t>
+            </button>
+        </xpath>
+    </t>
+
+    <t t-name="incoespacio_construction_purchase_measure_breakdown.BreakdownDialog">
+        <Dialog title="props.line.name" size="'lg'">
+            <div class="o_measure_breakdown" t-on-input="(ev) => this.changed(ev)">
+                <div class="d-flex align-items-baseline gap-2 mb-3">
+                    <span class="text-muted small flex-grow-1">
+                        Contratado <t t-esc="num(props.line.contracted)" /> <t t-esc="props.line.uom" />
+                    </span>
+                    <strong class="fs-4"><t t-esc="num(total)" /> <t t-esc="props.line.uom" /></strong>
+                </div>
+                <p t-if="!rows.length" class="text-muted">
+                    Escribe una zona (por ejemplo «Planta baja – Salón») y mide debajo cada tabique o paño.
+                </p>
+                <div t-foreach="zones" t-as="zone" t-key="zone_index" class="card mb-3">
+                    <div class="card-header d-flex align-items-center gap-2 py-1">
+                        <i class="fa fa-map-marker text-muted" />
+                        <input
+              class="o_input fw-bold flex-grow-1"
+              placeholder="Sin zona"
+              t-att-value="zone.name"
+              t-on-change="(ev) => this.renameZone(zone, ev)"
+            />
+                        <span class="text-nowrap small fw-bold" t-esc="num(zone.total)" />
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        <li t-foreach="zone.rows" t-as="row" t-key="row.key" class="list-group-item">
+                            <div class="d-flex align-items-center gap-1 mb-1">
+                                <input class="o_input flex-grow-1" placeholder="Tabique 1" t-model="row.name" />
+                                <button
+                  class="btn btn-light btn-sm"
+                  title="Nota"
+                  t-on-click="() => this.toggleNote(row)"
+                >
+                                    <i
+                    t-attf-class="fa {{ row.note ? 'fa-sticky-note text-warning' : 'fa-sticky-note-o' }}"
+                  />
+                                </button>
+                                <button
+                  class="btn btn-light btn-sm"
+                  title="Duplicar"
+                  t-on-click="() => this.duplicate(row)"
+                >
+                                    <i class="fa fa-clone" />
+                                </button>
+                                <button class="btn btn-light btn-sm" title="Borrar" t-on-click="() => this.remove(row)">
+                                    <i class="fa fa-trash" />
+                                </button>
+                            </div>
+                            <div class="o_measure_breakdown_dims">
+                                <label t-foreach="fields" t-as="field" t-key="field">
+                                    <small class="text-muted" t-esc="labels[field]" />
+                                    <input
+                    type="text"
+                    inputmode="decimal"
+                    class="form-control form-control-sm text-end"
+                    t-att-placeholder="field === 'units' ? '1' : ''"
+                    t-model="row[field]"
+                    t-on-focus="(ev) => ev.target.select()"
+                  />
+                                </label>
+                                <label>
+                                    <small class="text-muted">% hecho</small>
+                                    <input
+                    type="text"
+                    inputmode="decimal"
+                    class="form-control form-control-sm text-end"
+                    placeholder="100"
+                    t-model="row.percent"
+                    t-on-focus="(ev) => ev.target.select()"
+                  />
+                                </label>
+                                <div class="text-end">
+                                    <small class="text-muted">=</small>
+                                    <div class="fw-bold" t-esc="num(qty(row))" />
+                                </div>
+                            </div>
+                            <input
+                t-if="state.notes[row.key] or row.note"
+                class="o_input w-100 mt-1 small"
+                placeholder="Nota de esta línea"
+                t-model="row.note"
+              />
+                        </li>
+                    </ul>
+                    <div class="card-footer py-1">
+                        <button class="btn btn-link btn-sm px-0" t-on-click="() => this.addRow(zone)">
+                            <i class="fa fa-plus me-1" />Línea en esta zona
+                        </button>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <input
+            class="o_input flex-grow-1"
+            placeholder="Nueva zona (p. ej. Planta baja – Salón)"
+            t-ref="newZone"
+            t-model="state.newZone"
+            t-on-keydown="(ev) => ev.key === 'Enter' and this.addZone()"
+          />
+                    <button class="btn btn-secondary text-nowrap" t-on-click="addZone">
+                        <i class="fa fa-plus me-1" />Zona
+                    </button>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="props.close">Listo</button>
+                <button t-if="rows.length" class="btn btn-secondary" t-on-click="allDone">Todo al 100 %</button>
+                <small class="text-muted ms-auto">
+                    <t t-if="app.autosave === 'saving'"><i class="fa fa-refresh fa-spin me-1" />Guardando…</t>
+                    <t t-elif="app.autosave === 'saved'"><i class="fa fa-check text-success me-1" />Guardado</t>
+                    <t t-elif="app.autosave === 'offline'"><i
+              class="fa fa-wifi text-warning me-1"
+            />Sin cobertura: guardado en el móvil</t>
+                </small>
+            </t>
+        </Dialog>
+    </t>
+</templates>

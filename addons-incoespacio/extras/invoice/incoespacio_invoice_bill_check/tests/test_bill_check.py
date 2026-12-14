@@ -1,3 +1,5 @@
+import json
+
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
 
@@ -178,3 +180,38 @@ class TestBillCheck(TransactionCase):
         self.assertIn(
             "no parece tu empresa", move._bill_receptor_note({"nombre": "Otro Señor"})
         )
+
+    def test_pdf_total_with_retention_not_in_the_bill(self):
+        move = self.env["account.move"].create(
+            {"move_type": "in_invoice", "partner_id": self.partner.id}
+        )
+        data = {
+            # Autónomo: 1.000 de base, 0 % de IVA aquí y 15 % de IRPF en el PDF.
+            "factura": {"numero": "F-IRPF", "total": 850.0},
+            "emisor": {"cif": "B11111111", "nombre": "Pinturas García"},
+            "receptor": {"cif": "B25962432", "nombre": "Incoespacio SL"},
+            "lineas": [
+                {
+                    "descripcion": "Pintura",
+                    "cantidad": 1,
+                    "precio_unitario": 1000,
+                    "porcentaje_iva": 0,
+                    "subtotal": 1000,
+                }
+            ],
+            "pago": {},
+        }
+        move.ocr_raw_extracted_json = json.dumps(data)  # como al leer el PDF
+        move._apply_ai_extracted_data(data, force=True)
+        self.assertIn("El PDF dice total 850.00", move.bill_check_reasons)
+        self.assertIn("Falta la fecha", move.bill_check_reasons)
+        # Facturación mete la retención y la fecha: los avisos se van.
+        line = move.invoice_line_ids.filtered(lambda l: l.display_type == "product")
+        move.write(
+            {
+                "invoice_date": "2026-11-25",
+                "invoice_line_ids": [(1, line.id, {"price_unit": 850})],
+            }
+        )
+        self.assertNotIn("El PDF dice", move.bill_check_reasons or "")
+        self.assertNotIn("Falta la fecha", move.bill_check_reasons or "")

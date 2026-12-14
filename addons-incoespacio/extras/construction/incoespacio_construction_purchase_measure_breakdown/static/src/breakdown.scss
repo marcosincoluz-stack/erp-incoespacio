@@ -1,0 +1,14 @@
+// Las casillas de cada línea del desglose, en rejilla: en el móvil caben las
+// cinco y el resultado en una o dos filas.
+.o_measure_breakdown_dims {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr));
+  gap: 0.4rem;
+  align-items: end;
+  label {
+    margin: 0;
+  }
+  input {
+    width: 100%;
+  }
+}

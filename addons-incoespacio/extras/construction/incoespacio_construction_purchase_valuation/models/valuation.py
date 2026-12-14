@@ -1,3 +1,5 @@
+from email.utils import formataddr
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -45,6 +47,26 @@ class PurchaseValuation(models.Model):
     amount_total = fields.Monetary(
         string="Importe a facturar", compute="_compute_amount_total", store=True
     )
+    reply_mailbox = fields.Char(
+        string="Respuestas a", compute="_compute_reply_mailbox", compute_sudo=True
+    )
+
+    def _compute_reply_mailbox(self):
+        """El proveedor contesta con su factura: al buzón que lee el OCR (el
+        servidor entrante de facturas), no al correo general de la empresa."""
+        server = "fetchmail.server" in self.env and self.env["fetchmail.server"].search(
+            [("state", "=", "done"), ("object_id.model", "=", "account.move")], limit=1
+        )
+        mailbox = server and "@" in (server.user or "") and server.user
+        for valuation in self:
+            valuation.reply_mailbox = mailbox or False
+
+    def _notify_get_reply_to(self, default=None):
+        res = super()._notify_get_reply_to(default=default)
+        for valuation in self.filtered("reply_mailbox"):
+            name = valuation.company_id.name or ""
+            res[valuation.id] = formataddr((name, valuation.reply_mailbox))
+        return res
 
     @api.depends("line_ids.amount")
     def _compute_amount_total(self):
