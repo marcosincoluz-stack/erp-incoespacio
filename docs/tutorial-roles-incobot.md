@@ -42,17 +42,22 @@ gusto. Cada app tiene niveles:
 | Ventas (obras y presupuestos) | Usuario (todo) | **Usuario (todo)** ⚠️ | Administrador |
 | Facturación / Contabilidad | Administrador de facturación | **Facturación** ⚠️ | Administrador de facturación |
 | Compras | Usuario | Usuario | Administrador |
-| Proyecto | Usuario | Usuario | Administrador |
+| Proyecto | Usuario | Usuario + casilla **Jefe de obra** ⚠️ | Administrador |
 | Ajustes | — | — | — |
 | Conversaciones, Tareas, Tableros, IncoBot | todos | todos | todos |
 
-⚠️ **Dos cosas que no pueden faltar al jefe de obra:**
+⚠️ **Tres cosas que no pueden faltar al jefe de obra:**
 
+- **La casilla «Jefe de obra»** (en Proyecto). Es la que le deja medir a los
+  proveedores desde el móvil, enviarles la relación valorada, dar el visto
+  bueno a sus facturas, certificar al cliente y subir el BC3. Sin ella no le
+  sale **Medir hoy**. Solo ve las compras y facturas de las obras de las que es
+  **responsable**.
 - **Ventas: Usuario (todo).** Con «solo lo suyo» no ve las obras que no creó él
   y no le llegan los avisos de las demás.
-- **Facturación.** Sube las facturas de proveedor, y es la llave de los
-  costes: con ella ve márgenes y desviaciones, en pantalla y en IncoBot, y
-  recibe el aviso de desviación con cifras.
+- **Facturación.** Es la llave de los costes: con ella ve márgenes y
+  desviaciones, en pantalla y en IncoBot, y recibe el aviso de desviación con
+  cifras. Para medir y dar el visto bueno no hace falta: eso lo da la casilla.
 
 **Ajustes, para nadie:** solo tu usuario administrador.
 
@@ -73,7 +78,7 @@ Para cada puesto (Administración, Jefe de obra, Dirección):
    - **Ventas** → *Usuario: todos los documentos*
    - **Facturación** (o *Contabilidad*) → *Facturación*
    - **Compra** → *Usuario*
-   - **Proyecto** → *Usuario*
+   - **Proyecto** → *Usuario*, y marca la casilla **Jefe de obra**
    - El resto, en blanco.
 4. Si alguien de ese puesto usa hoy los grupos propios de Incoespacio, márcalos
    también: *Validar y Publicar Facturas*, *Soporte*, *IT* y *Alertas de compra
@@ -107,6 +112,8 @@ Ya tienes los 3 roles en *Ajustes → Usuarios y compañías → Roles*.
    - [ ] En Ventas ve **todas** las obras, no solo las suyas.
    - [ ] Puede subir y abrir **facturas de proveedor**.
    - [ ] En una obra, la pestaña **Márgenes** enseña costes.
+   - [ ] Desde el móvil sale **Medir hoy** con las obras de las que es
+     responsable (y solo compras confirmadas).
 4. Repite con **Administración** y **Dirección**.
 5. Archiva el usuario de prueba y las 3 plantillas (*Acción → Archivar*). Los
    roles se quedan.
@@ -173,7 +180,7 @@ mensaje los lunes con los asuntos abiertos y cómo fue la semana.
 
 - [ ] Tu usuario administrador sigue **sin roles** y entra en Ajustes.
 - [ ] Cada persona tiene su rol (tabla del paso 5).
-- [ ] Cada jefe de obra tiene **Facturación** y es **responsable** de sus obras.
+- [ ] Cada jefe de obra tiene la casilla **Jefe de obra**, **Facturación** y es **responsable** de sus obras.
 - [ ] Cada tipo de aviso tiene sus roles (tabla del paso 6).
 - [ ] Dirección está en el resumen (paso 7).
 
@@ -187,6 +194,7 @@ equipo y encender **IncoBot activo**.
 | Pasa esto | Mira esto |
 |---|---|
 | A alguien no le sale una app | Su rol no tiene ningún grupo de esa app: añádelo **al rol** |
+| Al jefe de obra no le sale **Medir hoy** | ¿Tiene la casilla **Jefe de obra**? ¿Es **responsable** de la obra? ¿La compra está confirmada? |
 | A un jefe de obra no le llegan los avisos de su obra | ¿Es el **responsable** de la obra en Proyecto? ¿Su rol tiene **Ventas: todos los documentos**? |
 | IncoBot le dice «sin permiso» en costes o márgenes | Su rol no tiene **Facturación** |
 | Le llega el aviso de desviación **sin cifras** | No tiene Facturación: es la red de seguridad |
