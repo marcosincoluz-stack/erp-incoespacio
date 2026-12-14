@@ -11,6 +11,8 @@
 
 Muchas veces no hace falta: la factura encuentra sola su compra, y de ahí salen la obra y la partida. Si no la encuentra, pulsa **Buscar compra**. Si cuadran varias, elige la buena en **Compra de la factura**.
 
+Si el proveedor cita la relación valorada equivocada (por ejemplo la del mes anterior), sale el aviso «Factura … y la relación valorada … es de …». Cambia la buena en **Relación valorada**: se vuelve a comprobar sola y, si cuadra, se aprueba. Solo salen las de esa compra.
+
 ## Poner la partida
 
 En las líneas de la factura, elige la **Partida** de cada una.
